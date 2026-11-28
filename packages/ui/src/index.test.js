@@ -35,6 +35,7 @@ const exportedByIndex = [
   'Tooltip',
   'TooltipV1',
   'Truncate',
+  'Turnstile',
   'UnderlineNav',
   'useAlert',
   'useConfirm',

@@ -1,10 +1,11 @@
+'use client';
+
+import { isProduction } from '@tabnews/helpers';
 import Script from 'next/script';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useConfirm } from '@/TabNewsUI';
-import webserver from 'infra/webserver';
-
-import classes from './index.module.css';
+import { useConfirm } from '../useConfirm';
+import classes from './Turnstile.module.css';
 
 const BLOCKED_RESPONSE_MESSAGE = 'Requisição bloqueada pelo Firewall.';
 const BLOCKED_RESPONSE_ACTION = 'Verifique seu equipamento e os dados enviados.';
@@ -17,7 +18,12 @@ const turnstile = {
   check: () => {},
 };
 
-export default function Turnstile() {
+/**
+ * Retries `fetch` requests challenged by the Cloudflare WAF after solving the challenge with Turnstile,
+ * which requires a widget with pre-clearance enabled. Without `NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY`,
+ * `fetch` is left untouched.
+ */
+export function Turnstile() {
   const [isInteractive, setIsInteractive] = useState(false);
   const widgetRef = useRef(null);
   const widgetIdRef = useRef(null);
@@ -62,7 +68,7 @@ export default function Turnstile() {
     if (
       !(await confirm({
         title: 'Executando verificação de segurança!',
-        content: 'Recomendamos continuar para não bloquear funcionalidades do TabNews.',
+        content: 'Recomendamos continuar para não bloquear funcionalidades do site.',
         confirmButtonContent: 'Continuar',
         cancelButtonContent: 'Ignorar',
       }))
@@ -135,7 +141,7 @@ function isChallenged({ headers }) {
 
 function isBlocked({ status, headers }) {
   // Cloudflare returns a 403 status code without Vercel headers when the request is blocked.
-  return status === 403 && webserver.isProduction && !headers?.has('x-vercel-id');
+  return status === 403 && isProduction && !headers?.has('x-vercel-id');
 }
 
 function refetchQueue() {

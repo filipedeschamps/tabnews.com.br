@@ -6,6 +6,7 @@ export * from './GoToTopButton';
 export { NotificationList, NotificationMenu, NotificationsProvider, useNotifications } from './Notifications';
 export { PrimerRoot } from './PrimerRoot/PrimerRoot';
 export * from './ThemeProvider';
+export * from './Turnstile';
 export * from './UnderlineNav';
 export * from './useAlert';
 export * from './useConfirm';
