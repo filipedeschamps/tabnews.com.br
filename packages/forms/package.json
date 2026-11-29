@@ -1,6 +1,6 @@
 {
   "name": "@tabnews/forms",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "description": "TabNews useForm hook and form validators",
   "license": "MIT",
   "private": true,
