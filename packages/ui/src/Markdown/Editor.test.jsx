@@ -138,12 +138,68 @@ describe('ui', () => {
       expect(container.querySelectorAll('.bytemd-toolbar-left > *').length).toBeGreaterThan(2);
       expect(container.querySelector(writeOnlyIcon)).not.toBeNull();
     });
+
+    describe('input style', () => {
+      let platform;
+
+      beforeEach(() => {
+        platform = vi.spyOn(window.navigator, 'platform', 'get');
+      });
+
+      // Not `vi.restoreAllMocks()`, which would also take away the `matchMedia` the setup mocks.
+      afterEach(() => {
+        platform.mockRestore();
+        vi.unstubAllGlobals();
+      });
+
+      it('types into a textarea on macOS with a fine pointer', async () => {
+        platform.mockReturnValue('MacIntel');
+
+        const { container } = await renderEditor();
+
+        expect(inputStyle(container)).toBe('textarea');
+      });
+
+      it('keeps contenteditable outside macOS', async () => {
+        platform.mockReturnValue('Win32');
+
+        const { container } = await renderEditor();
+
+        expect(inputStyle(container)).toBe('contenteditable');
+      });
+
+      it('keeps contenteditable on macOS touch screens', async () => {
+        platform.mockReturnValue('MacIntel');
+        vi.stubGlobal('matchMedia', (query) => ({
+          matches: query === '(pointer: coarse)',
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }));
+
+        const { container } = await renderEditor();
+
+        expect(inputStyle(container)).toBe('contenteditable');
+      });
+
+      it('keeps the input style given by the page', async () => {
+        platform.mockReturnValue('MacIntel');
+
+        const { container } = await renderEditor({ editorConfig: { inputStyle: 'contenteditable' } });
+
+        expect(inputStyle(container)).toBe('contenteditable');
+      });
+    });
   });
 });
 
-// jsdom has no `contentEditable`, the input style of the editor everywhere else, and only focuses
+// jsdom has no `contentEditable`, the input style of the editor outside macOS, and only focuses
 // what it takes for a focusable area — a textarea being one.
 const focusableEditor = { editorConfig: { inputStyle: 'textarea' } };
+
+function inputStyle(container) {
+  return container.querySelector('.CodeMirror').CodeMirror.getOption('inputStyle');
+}
 
 function editorWrapper(container) {
   return container.querySelector(`.${classes.Editor}`);
