@@ -9,7 +9,9 @@ export function BackNavigationProvider({ children }) {
 
   useEffect(() => {
     history.current = [router.asPath];
+  }, []);
 
+  useEffect(() => {
     function handleRouteChange(url) {
       const previousIndex = history.current.lastIndexOf(url);
 
@@ -23,7 +25,7 @@ export function BackNavigationProvider({ children }) {
     router.events.on('routeChangeComplete', handleRouteChange);
 
     return () => router.events.off('routeChangeComplete', handleRouteChange);
-  }, [router]);
+  }, [router.events]);
 
   const goBack = useCallback(() => {
     const previousPath = history.current.at(-2);
