@@ -11,6 +11,11 @@
   padding-top: var(--base-size-16);
 }
 
+.BackNavigation {
+  flex-basis: 100%;
+  margin-bottom: var(--base-size-16);
+}
+
 @media (min-width: 1012px) {
   .Main {
     padding: var(--base-size-24);

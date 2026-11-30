@@ -4,7 +4,7 @@ import { SWRConfig } from 'swr';
 import '@tabnews/ui/css';
 
 import { ThemeProvider, Turnstile } from '@/TabNewsUI';
-import { Analytics, DefaultHead, UserProvider } from 'interface';
+import { Analytics, BackNavigationProvider, DefaultHead, UserProvider } from 'interface';
 
 async function SWRFetcher(resource, init) {
   const response = await fetch(resource, init);
@@ -37,7 +37,9 @@ function MyApp({ Component, pageProps }) {
         <DefaultHead />
         <SWRConfig value={{ fetcher: SWRFetcher, fallbackData }}>
           <RevalidateProvider swr={{ swrPath: '/api/v1/swr', ...pageProps.swr }}>
-            <Component {...pageProps} />
+            <BackNavigationProvider>
+              <Component {...pageProps} />
+            </BackNavigationProvider>
           </RevalidateProvider>
         </SWRConfig>
         <Analytics />

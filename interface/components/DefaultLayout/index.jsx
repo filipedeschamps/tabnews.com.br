@@ -1,7 +1,9 @@
 import { GoToTopButton } from '@tabnews/ui';
+import { useRouter } from 'next/router';
 
-import { Footer, Header } from '@/TabNewsUI';
-import { Head } from 'interface';
+import { Button, Footer, Header } from '@/TabNewsUI';
+import { ChevronLeftIcon } from '@/TabNewsUI/icons';
+import { Head, useBackNavigation } from 'interface';
 
 import classes from './index.module.css';
 
@@ -13,6 +15,8 @@ const containerMaxWidth = {
 };
 
 export default function DefaultLayout({ children, containerWidth = 'large', metadata }) {
+  const router = useRouter();
+  const goBack = useBackNavigation();
   const maxWidth = containerMaxWidth[containerWidth] ?? containerWidth;
 
   return (
@@ -20,6 +24,14 @@ export default function DefaultLayout({ children, containerWidth = 'large', meta
       {metadata && <Head metadata={metadata} />}
       <Header />
       <main className={classes.Main} style={{ maxWidth }}>
+        {router.pathname !== '/' && (
+          <div className={classes.BackNavigation}>
+            <Button variant="default" size="small" onClick={goBack ?? (() => router.push('/'))}>
+              <ChevronLeftIcon size={16} />
+              Voltar
+            </Button>
+          </div>
+        )}
         {children}
       </main>
       <Footer className={classes.Footer} style={{ maxWidth }} />

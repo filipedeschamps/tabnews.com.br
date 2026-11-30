@@ -1,5 +1,6 @@
 export { default as Analytics } from './components/Analytics';
 export { DefaultHead, default as Head } from './components/Head';
+export { BackNavigationProvider, useBackNavigation } from './components/BackNavigation';
 export { default as useMediaQuery } from './hooks/useMediaQuery';
 export { UserProvider, default as useUser } from './hooks/useUser';
 export { default as suggestEmail } from './utils/email-suggestion';
