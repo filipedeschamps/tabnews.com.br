@@ -104,12 +104,13 @@ resource "aws_db_parameter_group" "parameter_group" {
 }
 
 resource "aws_db_instance" "postgres" {
-  identifier        = "${var.environment}-postgres-${random_integer.postgres_random_identifier_suffix.result}"
-  storage_type      = "gp2"
-  allocated_storage = var.allocated_storage
-  engine            = "postgres"
-  engine_version    = var.engine_version
-  instance_class    = var.instance_class
+  identifier         = "${var.environment}-postgres-${random_integer.postgres_random_identifier_suffix.result}"
+  storage_type       = "gp3"
+  allocated_storage  = var.allocated_storage
+  engine             = "postgres"
+  engine_version     = var.engine_version
+  ca_cert_identifier = "rds-ca-rsa2048-g1"
+  instance_class     = var.instance_class
 
   username                    = "u${random_string.postgres_username.result}" # has to start with a letter
   password                    = random_password.postgres_password.result
