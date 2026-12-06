@@ -3,6 +3,7 @@ export { COLOR_MODE_COOKIE } from './constants/public';
 export * from './Dialog';
 export * from './FormField';
 export * from './GoToTopButton';
+export * from './Pagination';
 export { NotificationList, NotificationMenu, NotificationsProvider, useNotifications } from './Notifications';
 export { PrimerRoot } from './PrimerRoot/PrimerRoot';
 export * from './ThemeProvider';

@@ -24,7 +24,9 @@ export default function ContentList({ ad, contentList: list, pagination, paginat
         <EmptyState title="Nenhum conteúdo encontrado" {...emptyStateProps} />
       )}
 
-      {list.length > 0 ? <Pagination {...pagination} basePath={paginationBasePath} /> : null}
+      {list.length > 0 ? (
+        <Pagination currentPage={pagination.currentPage} lastPage={pagination.lastPage} basePath={paginationBasePath} />
+      ) : null}
     </>
   );
 

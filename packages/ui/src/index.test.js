@@ -25,6 +25,7 @@ const exportedByIndex = [
   'NavList',
   'NoFlashGlobalStyle',
   'Overlay',
+  'Pagination',
   'PrimerRoot',
   'SegmentedControl',
   'Select',

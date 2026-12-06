@@ -1,6 +1,6 @@
 import { useRouter } from 'next/router';
 import parseLinkHeader from 'parse-link-header';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import useSWR from 'swr';
 
 import { DefaultLayout, UserList } from '@/TabNewsUI';
@@ -11,14 +11,6 @@ const basePath = '/moderacao/usuarios';
 export default function UsersPage() {
   const { user, isLoading: userIsLoading } = useUser();
   const router = useRouter();
-  const [pagination, setPagination] = useState({
-    currentPage: 1,
-    lastPage: 1,
-    previousPage: null,
-    nextPage: null,
-    perPage: 30,
-    basePath,
-  });
 
   const { page } = router.query;
   const isLoading = userIsLoading || !page;
@@ -29,7 +21,18 @@ export default function UsersPage() {
   } = useSWR(shouldFetch ? `/api/v1/users?page=${page}` : null, {
     fallbackData: { body: [], headers: {} },
     revalidateOnFocus: false,
+    keepPreviousData: true,
   });
+
+  const linkHeader = parseLinkHeader(headers.get?.('Link'));
+  const pagination = {
+    currentPage: Number(page) || 1,
+    lastPage: Number(linkHeader?.last?.page) || 1,
+    perPage: Number(linkHeader?.last?.per_page) || 30,
+    basePath,
+  };
+  const isPastLastPage = !!linkHeader && userListFound.length === 0 && pagination.currentPage > pagination.lastPage;
+  const lastPageHref = `${basePath}/${pagination.lastPage}`;
 
   useEffect(() => {
     if (isLoading || shouldFetch) return;
@@ -38,29 +41,8 @@ export default function UsersPage() {
   }, [isLoading, router, shouldFetch]);
 
   useEffect(() => {
-    if (!shouldFetch) return;
-
-    const linkHeader = parseLinkHeader(headers.get?.('Link'));
-
-    const newPagination = {
-      currentPage: page || 1,
-      lastPage: linkHeader?.last?.page,
-      previousPage: linkHeader?.prev?.page,
-      nextPage: linkHeader?.next?.page,
-      perPage: linkHeader?.last?.per_page || 30,
-      basePath,
-    };
-
-    if (linkHeader && userListFound.length === 0 && newPagination.currentPage > 1) {
-      router.replace(`${basePath}/${newPagination.lastPage}`);
-      return;
-    }
-
-    if (linkHeader && newPagination.currentPage !== pagination.currentPage) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setPagination(newPagination);
-    }
-  }, [headers, page, pagination.currentPage, router, shouldFetch, userListFound.length]);
+    if (isPastLastPage) router.replace(lastPageHref);
+  }, [isPastLastPage, lastPageHref, router]);
 
   return (
     <DefaultLayout
