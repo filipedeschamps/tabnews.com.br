@@ -14,17 +14,27 @@ const configurations = {
   connectionTimeoutMillis: 10_000,
   idleTimeoutMillis: 30000,
   max: 3,
-  ssl: {
-    rejectUnauthorized: false,
-  },
   allowExitOnIdle: true,
 };
 
-if (!webserver.isServerlessRuntime) {
+if (webserver.isServerlessRuntime) {
+  configurations.ssl = { ca: getCertificateAuthority() };
+} else {
   configurations.max = 30;
+}
 
-  // https://github.com/filipedeschamps/tabnews.com.br/issues/84
-  delete configurations.ssl;
+// A CA do Amazon RDS não está no trust store padrão do Node, então sem `POSTGRES_CA`
+// a validação do certificado falharia em toda conexão.
+function getCertificateAuthority() {
+  if (!process.env.POSTGRES_CA) {
+    throw new ServiceError({
+      message: 'A variável de ambiente `POSTGRES_CA` não está definida.',
+      action: 'Cadastre o bundle de certificados do Amazon RDS na variável `POSTGRES_CA`.',
+      errorLocationCode: 'INFRA:DATABASE:GET_CERTIFICATE_AUTHORITY',
+    });
+  }
+
+  return process.env.POSTGRES_CA.replace(/\\n/g, '\n');
 }
 
 const cache = {
