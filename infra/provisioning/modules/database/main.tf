@@ -105,7 +105,7 @@ resource "aws_db_parameter_group" "parameter_group" {
 
 resource "aws_db_instance" "postgres" {
   identifier         = "${var.environment}-postgres-${random_integer.postgres_random_identifier_suffix.result}"
-  storage_type       = "gp2"
+  storage_type       = "gp3"
   allocated_storage  = var.allocated_storage
   engine             = "postgres"
   engine_version     = var.engine_version

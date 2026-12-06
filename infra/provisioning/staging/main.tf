@@ -2,7 +2,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "4.2.0"
+      version = "4.45.0"
     }
   }
 
@@ -40,7 +40,7 @@ module "database" {
   engine_version           = "14.22"
   instance_class           = "db.t4g.micro"
   allocated_storage        = 20
-  max_allocated_storage    = 21
+  max_allocated_storage    = 50
   backup_retention_period  = 0
   skip_final_snapshot      = true
   deletion_protection      = false
