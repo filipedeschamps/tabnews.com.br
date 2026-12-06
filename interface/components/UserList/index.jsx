@@ -13,7 +13,7 @@ export default function UserListPaginated({ userList, pagination }) {
         <UserListLoading pagination={pagination} />
       )}
 
-      <Pagination {...pagination} />
+      <Pagination currentPage={pagination.currentPage} lastPage={pagination.lastPage} basePath={pagination.basePath} />
     </>
   );
 }

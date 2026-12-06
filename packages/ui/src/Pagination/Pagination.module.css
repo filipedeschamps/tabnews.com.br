@@ -1,0 +1,15 @@
+.Wrapper {
+  width: 100%;
+}
+
+/* No celular, "Anterior" e "Próxima" não cabem na mesma linha que os números; o nome acessível
+   continua no `aria-label` do link. */
+.StepText {
+  display: none;
+}
+
+@media (min-width: 544px) {
+  .StepText {
+    display: inline;
+  }
+}

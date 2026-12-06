@@ -10,7 +10,6 @@ export { default as Footer } from '@/Footer';
 export { default as Header } from '@/Header';
 export { HeaderLink, Link, NavItem, default as NextLink, UnderlineNav, UnderlineNavItem } from '@/Link';
 export { Editor, default as Viewer } from '@/Markdown';
-export { default as Pagination } from '@/Pagination';
 export { default as PastTime } from '@/PastTime';
 export { default as NextNProgress } from '@/Progressbar';
 export { default as ReadTime } from '@/ReadTime';
@@ -42,6 +41,7 @@ export {
   LabelGroup,
   NavList,
   Overlay,
+  Pagination,
   SegmentedControl,
   Spinner,
   Text,
