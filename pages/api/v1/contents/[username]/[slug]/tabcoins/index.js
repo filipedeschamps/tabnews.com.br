@@ -14,6 +14,10 @@ import validator from 'models/validator.js';
 const MAX_VOTES_PER_USER = 3;
 const MAX_VOTES_PER_IP = 3;
 
+const MAX_TRANSACTION_ATTEMPTS = 5;
+const RETRY_BASE_DELAY_MS = 50;
+const RETRY_MAX_DELAY_MS = 2000;
+
 export default createRouter()
   .use(controller.injectRequestMetadata)
   .use(authentication.injectAnonymousOrUser)
@@ -76,7 +80,7 @@ async function postHandler(request, response) {
 
   let currentContentTabCoinsBalance;
 
-  await tabcoinsTransaction(null, 5);
+  await tabcoinsTransaction(null, MAX_TRANSACTION_ATTEMPTS);
 
   async function tabcoinsTransaction(transaction, remainingAttempts) {
     if (!transaction) {
@@ -134,6 +138,7 @@ async function postHandler(request, response) {
         error.stack?.startsWith('error: could not serialize access due to read/write dependencies among transaction')
       ) {
         if (remainingAttempts > 0) {
+          await delayBeforeRetry(remainingAttempts);
           await tabcoinsTransaction(transaction, remainingAttempts - 1);
         } else {
           await transaction.release();
@@ -157,6 +162,16 @@ async function postHandler(request, response) {
   );
 
   return response.status(201).json(secureOutputValues);
+}
+
+// Exponential backoff with jitter, so concurrent transactions that conflicted
+// don't retry at the same instant and conflict again.
+async function delayBeforeRetry(remainingAttempts) {
+  const currentAttempt = MAX_TRANSACTION_ATTEMPTS - remainingAttempts;
+  const exponentialDelay = Math.min(RETRY_BASE_DELAY_MS * 2 ** currentAttempt, RETRY_MAX_DELAY_MS);
+  const jitter = Math.random() * 0.3 * exponentialDelay;
+
+  await new Promise((resolve) => setTimeout(resolve, exponentialDelay + jitter));
 }
 
 async function canIpUpdateContentTabCoins(clientIp, contentId) {

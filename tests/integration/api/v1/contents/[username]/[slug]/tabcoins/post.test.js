@@ -946,54 +946,36 @@ describe('POST /api/v1/contents/tabcoins', () => {
         requestBuilders.map((requestBuilder) => requestBuilder.post({ transaction_type: 'credit' })),
       );
 
-      const successfulResponsesStatus = postTabCoinsResponses
-        .map(({ response }) => response.status)
-        .filter((status) => status === 201);
+      const successfulResponses = postTabCoinsResponses.filter(({ response }) => response.status === 201);
 
-      // Serialization failures may exhaust the retries before the limit is
-      // reached, so fewer successes are acceptable. More than the limit is not.
-      const successfulCount = successfulResponsesStatus.length;
-      expect(successfulCount).toBeGreaterThanOrEqual(1);
-      expect(successfulCount).toBeLessThanOrEqual(rateLimit);
+      expect(successfulResponses).toHaveLength(rateLimit);
 
-      postTabCoinsResponses
-        .filter(({ response }) => response.status !== 201)
-        .forEach(({ response, responseBody }) => {
-          expect([400, 422]).toContain(response.status);
+      const blockedResponses = postTabCoinsResponses.filter(({ response }) => response.status !== 201);
 
-          const expectedBody =
-            response.status === 400
-              ? {
-                  name: 'ValidationError',
-                  message: 'Você já qualificou este conteúdo o número máximo de vezes.',
-                  action: 'Cada usuário pode qualificar o mesmo conteúdo no máximo 3 vezes.',
-                  status_code: 400,
-                  error_id: responseBody.error_id,
-                  request_id: responseBody.request_id,
-                }
-              : {
-                  name: 'UnprocessableEntityError',
-                  message: 'Muitos votos ao mesmo tempo.',
-                  action: 'Tente realizar esta operação mais tarde.',
-                  status_code: 422,
-                  error_id: responseBody.error_id,
-                  request_id: responseBody.request_id,
-                  error_location_code: 'CONTROLLER:CONTENT:TABCOINS:SERIALIZATION_FAILURE',
-                };
+      expect(blockedResponses).toHaveLength(timesToFetch - rateLimit);
 
-          expect(responseBody).toStrictEqual(expectedBody);
+      blockedResponses.forEach(({ response, responseBody }) => {
+        expect.soft(response.status).toBe(400);
+        expect(responseBody).toStrictEqual({
+          name: 'ValidationError',
+          message: 'Você já qualificou este conteúdo o número máximo de vezes.',
+          action: 'Cada usuário pode qualificar o mesmo conteúdo no máximo 3 vezes.',
+          status_code: 400,
+          error_id: responseBody.error_id,
+          request_id: responseBody.request_id,
         });
+      });
 
       const usersRequestBuilder = new RequestBuilder('/api/v1/users');
       const { responseBody: firstUserResponseBody } = await usersRequestBuilder.get(`/${firstUser.username}`);
 
-      expect(firstUserResponseBody.tabcoins).toBe(successfulCount);
+      expect(firstUserResponseBody.tabcoins).toBe(rateLimit);
       expect(firstUserResponseBody.tabcash).toBe(0);
 
       const { responseBody: secondUserResponseBody } = await usersRequestBuilder.get(`/${secondUser.username}`);
 
-      expect(secondUserResponseBody.tabcoins).toBe(2 * timesToFetch - 2 * successfulCount);
-      expect(secondUserResponseBody.tabcash).toBe(successfulCount);
+      expect(secondUserResponseBody.tabcoins).toBe(2 * timesToFetch - 2 * rateLimit);
+      expect(secondUserResponseBody.tabcash).toBe(rateLimit);
     });
 
     test('With 100 simultaneous posts from different users and IPs, but only responses 201 or 422', async () => {
@@ -1029,9 +1011,8 @@ describe('POST /api/v1/contents/tabcoins', () => {
         requestBuilders.map((requestBuilder) => requestBuilder.post({ transaction_type: 'credit' })),
       );
 
+      const successfulResponses = postTabCoinsResponses.filter(({ response }) => response.status === 201);
       const blockedResponses = postTabCoinsResponses.filter(({ response }) => response.status !== 201);
-
-      expect(blockedResponses.length).toBeGreaterThan(0);
 
       blockedResponses.forEach(({ response, responseBody }) => {
         expect.soft(response.status).toBe(422);
@@ -1045,10 +1026,14 @@ describe('POST /api/v1/contents/tabcoins', () => {
           error_location_code: 'CONTROLLER:CONTENT:TABCOINS:SERIALIZATION_FAILURE',
         });
       });
+
+      const usersRequestBuilder = new RequestBuilder('/api/v1/users');
+      const { responseBody: firstUserResponseBody } = await usersRequestBuilder.get(`/${firstUser.username}`);
+
+      expect(firstUserResponseBody.tabcoins).toBe(successfulResponses.length);
     });
 
-    // eslint-disable-next-line vitest/no-disabled-tests
-    test.skip('With simultaneous posts on different contents from different users (should not block each other)', async () => {
+    test('With simultaneous posts on different contents from different users (should not block each other)', async () => {
       const timesToFetch = 10;
 
       const requestBuilders = await Promise.all(
