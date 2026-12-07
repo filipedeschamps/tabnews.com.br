@@ -11,6 +11,9 @@ import controller from 'models/controller.js';
 import event from 'models/event.js';
 import validator from 'models/validator.js';
 
+const MAX_VOTES_PER_USER = 3;
+const MAX_VOTES_PER_IP = 3;
+
 export default createRouter()
   .use(controller.injectRequestMetadata)
   .use(authentication.injectAnonymousOrUser)
@@ -69,7 +72,7 @@ async function postHandler(request, response) {
 
   // TODO: Refactor firewall.js to accept other parameters such as content.id
   // and move this function to there.
-  await canUpdateContentTabCoins(request.context.clientIp, userTryingToPost.id, contentFound.id);
+  await canIpUpdateContentTabCoins(request.context.clientIp, contentFound.id);
 
   let currentContentTabCoinsBalance;
 
@@ -83,6 +86,10 @@ async function postHandler(request, response) {
     try {
       await transaction.query('BEGIN');
       await transaction.query('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
+
+      // Runs inside the SERIALIZABLE transaction so concurrent votes from the
+      // same user can't all read a count below the limit and insert together.
+      await canUserUpdateContentTabCoins(userTryingToPost.id, contentFound.id, transaction);
 
       const tabCoinsRequiredAmount = 2;
 
@@ -152,28 +159,49 @@ async function postHandler(request, response) {
   return response.status(201).json(secureOutputValues);
 }
 
-async function canUpdateContentTabCoins(clientIp, userId, contentId) {
+async function canIpUpdateContentTabCoins(clientIp, contentId) {
   const results = await database.query({
     text: `
       SELECT
-        count(*) FILTER (WHERE originator_ip = $1) AS ip_count,
-        count(*) FILTER (WHERE originator_user_id = $2) AS user_count
+        count(*)
       FROM
         events
       WHERE
         type = 'update:content:tabcoins'
-        AND metadata->>'content_id' = $3
+        AND originator_ip = $1
+        AND metadata->>'content_id' = $2
         AND created_at > NOW() - INTERVAL '72 hours'
       ;`,
-    values: [clientIp, userId, contentId],
+    values: [clientIp, contentId],
   });
 
-  const { ip_count, user_count } = results.rows[0];
-
-  if (ip_count > 2 || user_count > 2) {
+  if (Number(results.rows[0].count) >= MAX_VOTES_PER_IP) {
     throw new ValidationError({
       message: 'Você está tentando qualificar muitas vezes o mesmo conteúdo.',
       action: 'Esta operação não poderá ser repetida dentro de 72 horas.',
+    });
+  }
+}
+
+async function canUserUpdateContentTabCoins(userId, contentId, transaction) {
+  const results = await transaction.query({
+    text: `
+      SELECT
+        count(*)
+      FROM
+        content_tabcoin_operations
+      WHERE
+        recipient_id = $1
+        AND originator_type = 'user'
+        AND originator_id = $2
+      ;`,
+    values: [contentId, userId],
+  });
+
+  if (Number(results.rows[0].count) >= MAX_VOTES_PER_USER) {
+    throw new ValidationError({
+      message: 'Você já qualificou este conteúdo o número máximo de vezes.',
+      action: `Cada usuário pode qualificar o mesmo conteúdo no máximo ${MAX_VOTES_PER_USER} vezes.`,
     });
   }
 }

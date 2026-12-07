@@ -397,8 +397,8 @@ describe('POST /api/v1/contents/tabcoins', () => {
       expect.soft(postTabCoinsResponse4.status).toBe(400);
       expect(postTabCoinsResponse4Body).toStrictEqual({
         name: 'ValidationError',
-        message: 'Você está tentando qualificar muitas vezes o mesmo conteúdo.',
-        action: 'Esta operação não poderá ser repetida dentro de 72 horas.',
+        message: 'Você já qualificou este conteúdo o número máximo de vezes.',
+        action: 'Cada usuário pode qualificar o mesmo conteúdo no máximo 3 vezes.',
         status_code: 400,
         error_id: postTabCoinsResponse4Body.error_id,
         request_id: postTabCoinsResponse4Body.request_id,
@@ -479,8 +479,8 @@ describe('POST /api/v1/contents/tabcoins', () => {
       expect.soft(postTabCoinsResponse4.status).toBe(400);
       expect(postTabCoinsResponse4Body).toStrictEqual({
         name: 'ValidationError',
-        message: 'Você está tentando qualificar muitas vezes o mesmo conteúdo.',
-        action: 'Esta operação não poderá ser repetida dentro de 72 horas.',
+        message: 'Você já qualificou este conteúdo o número máximo de vezes.',
+        action: 'Cada usuário pode qualificar o mesmo conteúdo no máximo 3 vezes.',
         status_code: 400,
         error_id: postTabCoinsResponse4Body.error_id,
         request_id: postTabCoinsResponse4Body.request_id,
@@ -550,6 +550,141 @@ describe('POST /api/v1/contents/tabcoins', () => {
 
       expect(firstUserResponseBody.tabcoins).toBe(4);
       expect(firstUserResponseBody.tabcash).toBe(0);
+    });
+
+    test('With "transaction_type" set to "debit" four times from the same user, with the first three older than 72 hours (should be blocked)', async () => {
+      const firstUser = await orchestrator.createUser();
+      const firstUserContent = await orchestrator.createContent({
+        owner_id: firstUser.id,
+        title: 'Root',
+        body: 'Body',
+        status: 'published',
+      });
+
+      const tabcoinsRequestBuilder = new RequestBuilder(
+        `/api/v1/contents/${firstUser.username}/${firstUserContent.slug}/tabcoins`,
+      );
+      const secondUser = await tabcoinsRequestBuilder.buildUser();
+
+      await orchestrator.createBalance({
+        balanceType: 'user:tabcoin',
+        recipientId: secondUser.id,
+        amount: 8,
+      });
+
+      // Aging the events releases the IP limit, proving the user limit has no time window.
+      const seventyThreeHoursAgo = new Date(Date.now() - 1000 * 60 * 60 * 73);
+
+      for (let round = 0; round < 3; round++) {
+        const { response } = await tabcoinsRequestBuilder.post({
+          transaction_type: 'debit',
+        });
+
+        expect.soft(response.status).toBe(201);
+
+        const createdEvent = await orchestrator.getLastEvent();
+        await orchestrator.updateEventCreatedAt(createdEvent.id, seventyThreeHoursAgo);
+      }
+
+      const { response: postTabCoinsResponse4, responseBody: postTabCoinsResponse4Body } =
+        await tabcoinsRequestBuilder.post({
+          transaction_type: 'debit',
+        });
+
+      expect.soft(postTabCoinsResponse4.status).toBe(400);
+      expect(postTabCoinsResponse4Body).toStrictEqual({
+        name: 'ValidationError',
+        message: 'Você já qualificou este conteúdo o número máximo de vezes.',
+        action: 'Cada usuário pode qualificar o mesmo conteúdo no máximo 3 vezes.',
+        status_code: 400,
+        error_id: postTabCoinsResponse4Body.error_id,
+        request_id: postTabCoinsResponse4Body.request_id,
+      });
+
+      const usersRequestBuilder = new RequestBuilder('/api/v1/users');
+      const { responseBody: firstUserResponseBody } = await usersRequestBuilder.get(`/${firstUser.username}`);
+
+      expect(firstUserResponseBody.tabcoins).toBe(-3);
+
+      const { responseBody: secondUserResponseBody } = await usersRequestBuilder.get(`/${secondUser.username}`);
+
+      expect(secondUserResponseBody.tabcoins).toBe(2);
+      expect(secondUserResponseBody.tabcash).toBe(3);
+    });
+
+    test('With "transaction_type" set to "credit" four times from different users and the same IP (should be blocked only within 72 hours)', async () => {
+      const firstUser = await orchestrator.createUser();
+      const firstUserContent = await orchestrator.createContent({
+        owner_id: firstUser.id,
+        title: 'Root',
+        body: 'Body',
+        status: 'published',
+      });
+
+      const tabcoinsRequestBuilder = new RequestBuilder(
+        `/api/v1/contents/${firstUser.username}/${firstUserContent.slug}/tabcoins`,
+      );
+      tabcoinsRequestBuilder.buildHeaders({ 'x-forwarded-for': '200.0.0.10' });
+
+      const previousEventIds = [];
+
+      for (let round = 0; round < 3; round++) {
+        const voter = await tabcoinsRequestBuilder.buildUser();
+
+        await orchestrator.createBalance({
+          balanceType: 'user:tabcoin',
+          recipientId: voter.id,
+          amount: 2,
+        });
+
+        const { response } = await tabcoinsRequestBuilder.post({
+          transaction_type: 'credit',
+        });
+
+        expect.soft(response.status).toBe(201);
+
+        const createdEvent = await orchestrator.getLastEvent();
+        previousEventIds.push(createdEvent.id);
+      }
+
+      const fourthVoter = await tabcoinsRequestBuilder.buildUser();
+
+      await orchestrator.createBalance({
+        balanceType: 'user:tabcoin',
+        recipientId: fourthVoter.id,
+        amount: 2,
+      });
+
+      const { response: blockedResponse, responseBody: blockedResponseBody } = await tabcoinsRequestBuilder.post({
+        transaction_type: 'credit',
+      });
+
+      expect.soft(blockedResponse.status).toBe(400);
+      expect(blockedResponseBody).toStrictEqual({
+        name: 'ValidationError',
+        message: 'Você está tentando qualificar muitas vezes o mesmo conteúdo.',
+        action: 'Esta operação não poderá ser repetida dentro de 72 horas.',
+        status_code: 400,
+        error_id: blockedResponseBody.error_id,
+        request_id: blockedResponseBody.request_id,
+      });
+
+      const seventyThreeHoursAgo = new Date(Date.now() - 1000 * 60 * 60 * 73);
+
+      for (const eventId of previousEventIds) {
+        await orchestrator.updateEventCreatedAt(eventId, seventyThreeHoursAgo);
+      }
+
+      const { response: allowedResponse, responseBody: allowedResponseBody } = await tabcoinsRequestBuilder.post({
+        transaction_type: 'credit',
+      });
+
+      expect.soft(allowedResponse.status).toBe(201);
+      expect(allowedResponseBody).toStrictEqual({
+        tabcoins: 4,
+        tabcoins_credit: 4,
+        tabcoins_debit: 0,
+      });
     });
 
     test('With "transaction_type" set to "debit" twice to make content "tabcoins" negative', async () => {
@@ -705,10 +840,8 @@ describe('POST /api/v1/contents/tabcoins', () => {
         status: 'published',
       });
 
-      const tabcoinsRequestBuilder = new RequestBuilder(
-        `/api/v1/contents/${firstUser.username}/${firstUserContent.slug}/tabcoins`,
-      );
-      const secondUser = await tabcoinsRequestBuilder.buildUser();
+      const tabcoinsUrl = `/api/v1/contents/${firstUser.username}/${firstUserContent.slug}/tabcoins`;
+      const secondUser = await new RequestBuilder(tabcoinsUrl).buildUser();
 
       await orchestrator.createBalance({
         balanceType: 'user:tabcoin',
@@ -716,8 +849,19 @@ describe('POST /api/v1/contents/tabcoins', () => {
         amount: 2 * timesSuccessfully,
       });
 
+      // Each request comes from a different IP, so only the user limit can block them.
+      const requestBuilders = await Promise.all(
+        Array.from({ length: timesToFetch }, async (_, index) => {
+          const requestBuilder = new RequestBuilder(tabcoinsUrl);
+          await requestBuilder.setUser(secondUser);
+          requestBuilder.buildHeaders({ 'x-forwarded-for': `10.1.${Math.floor(index / 256)}.${index % 256}` });
+
+          return requestBuilder;
+        }),
+      );
+
       const postTabCoinsResponses = await Promise.all(
-        Array.from({ length: timesToFetch }, () => tabcoinsRequestBuilder.post({ transaction_type: 'credit' })),
+        requestBuilders.map((requestBuilder) => requestBuilder.post({ transaction_type: 'credit' })),
       );
 
       const successfulResponsesStatus = postTabCoinsResponses
@@ -735,8 +879,8 @@ describe('POST /api/v1/contents/tabcoins', () => {
             response.status === 400
               ? {
                   name: 'ValidationError',
-                  message: 'Você está tentando qualificar muitas vezes o mesmo conteúdo.',
-                  action: 'Esta operação não poderá ser repetida dentro de 72 horas.',
+                  message: 'Você já qualificou este conteúdo o número máximo de vezes.',
+                  action: 'Cada usuário pode qualificar o mesmo conteúdo no máximo 3 vezes.',
                   status_code: 400,
                   error_id: responseBody.error_id,
                   request_id: responseBody.request_id,
@@ -766,8 +910,7 @@ describe('POST /api/v1/contents/tabcoins', () => {
       expect(secondUserResponseBody.tabcash).toBe(timesSuccessfully);
     });
 
-    // eslint-disable-next-line vitest/no-disabled-tests
-    test.skip('With 10 simultaneous posts from the same user, and enough TabCoins for more than the rate limit', async () => {
+    test('With 10 simultaneous posts from the same user, and enough TabCoins for more than the rate limit', async () => {
       const timesToFetch = 10;
       const rateLimit = 3;
 
@@ -779,10 +922,8 @@ describe('POST /api/v1/contents/tabcoins', () => {
         status: 'published',
       });
 
-      const tabcoinsRequestBuilder = new RequestBuilder(
-        `/api/v1/contents/${firstUser.username}/${firstUserContent.slug}/tabcoins`,
-      );
-      const secondUser = await tabcoinsRequestBuilder.buildUser();
+      const tabcoinsUrl = `/api/v1/contents/${firstUser.username}/${firstUserContent.slug}/tabcoins`;
+      const secondUser = await new RequestBuilder(tabcoinsUrl).buildUser();
 
       await orchestrator.createBalance({
         balanceType: 'user:tabcoin',
@@ -790,15 +931,30 @@ describe('POST /api/v1/contents/tabcoins', () => {
         amount: 2 * timesToFetch,
       });
 
+      // Each request comes from a different IP, so only the user limit can block them.
+      const requestBuilders = await Promise.all(
+        Array.from({ length: timesToFetch }, async (_, index) => {
+          const requestBuilder = new RequestBuilder(tabcoinsUrl);
+          await requestBuilder.setUser(secondUser);
+          requestBuilder.buildHeaders({ 'x-forwarded-for': `10.1.${Math.floor(index / 256)}.${index % 256}` });
+
+          return requestBuilder;
+        }),
+      );
+
       const postTabCoinsResponses = await Promise.all(
-        Array.from({ length: timesToFetch }, () => tabcoinsRequestBuilder.post({ transaction_type: 'credit' })),
+        requestBuilders.map((requestBuilder) => requestBuilder.post({ transaction_type: 'credit' })),
       );
 
       const successfulResponsesStatus = postTabCoinsResponses
         .map(({ response }) => response.status)
         .filter((status) => status === 201);
 
-      expect(successfulResponsesStatus).toHaveLength(rateLimit);
+      // Serialization failures may exhaust the retries before the limit is
+      // reached, so fewer successes are acceptable. More than the limit is not.
+      const successfulCount = successfulResponsesStatus.length;
+      expect(successfulCount).toBeGreaterThanOrEqual(1);
+      expect(successfulCount).toBeLessThanOrEqual(rateLimit);
 
       postTabCoinsResponses
         .filter(({ response }) => response.status !== 201)
@@ -809,8 +965,8 @@ describe('POST /api/v1/contents/tabcoins', () => {
             response.status === 400
               ? {
                   name: 'ValidationError',
-                  message: 'Você está tentando qualificar muitas vezes o mesmo conteúdo.',
-                  action: 'Esta operação não poderá ser repetida dentro de 72 horas.',
+                  message: 'Você já qualificou este conteúdo o número máximo de vezes.',
+                  action: 'Cada usuário pode qualificar o mesmo conteúdo no máximo 3 vezes.',
                   status_code: 400,
                   error_id: responseBody.error_id,
                   request_id: responseBody.request_id,
@@ -831,13 +987,13 @@ describe('POST /api/v1/contents/tabcoins', () => {
       const usersRequestBuilder = new RequestBuilder('/api/v1/users');
       const { responseBody: firstUserResponseBody } = await usersRequestBuilder.get(`/${firstUser.username}`);
 
-      expect(firstUserResponseBody.tabcoins).toBe(rateLimit);
+      expect(firstUserResponseBody.tabcoins).toBe(successfulCount);
       expect(firstUserResponseBody.tabcash).toBe(0);
 
       const { responseBody: secondUserResponseBody } = await usersRequestBuilder.get(`/${secondUser.username}`);
 
-      expect(secondUserResponseBody.tabcoins).toBe(2 * timesToFetch - 2 * rateLimit);
-      expect(secondUserResponseBody.tabcash).toBe(rateLimit);
+      expect(secondUserResponseBody.tabcoins).toBe(2 * timesToFetch - 2 * successfulCount);
+      expect(secondUserResponseBody.tabcash).toBe(successfulCount);
     });
 
     test('With 100 simultaneous posts from different users and IPs, but only responses 201 or 422', async () => {
