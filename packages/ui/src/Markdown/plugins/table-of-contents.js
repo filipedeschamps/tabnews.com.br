@@ -1,9 +1,14 @@
-const HEADING_TAG_NAMES = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+const HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6';
+
+// A formula rendered by KaTeX repeats itself: once hidden, for the eyes, and once as MathML, which
+// carries the TeX source in an `annotation`. The buttons other plugins add to a heading have no
+// text of their own, but they are not part of it either.
+const IGNORED_SELECTOR = '[aria-hidden="true"], annotation, button';
 
 /**
  * @typedef {Object} TableOfContentsHeading
  * @property {number} depth - From 1 to 6, the level of the heading.
- * @property {string} id - The `id` given by `rehype-slug`, the same one the heading has on the page.
+ * @property {string} id - The `id` the heading has on the page.
  * @property {string} text - The text of the heading, without its formatting.
  */
 
@@ -11,8 +16,9 @@ const HEADING_TAG_NAMES = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
  * Lists the headings of the content, with the same `id` they have on the page, so that they can be
  * linked from outside the markdown body.
  *
- * It reads the tree after `anchorHeadersPlugin` and `removeDuplicateClobberPrefix`, so it must come
- * after them in the plugin list.
+ * It reads the headings from the rendered markup, not from the tree of the processor: after
+ * hydration, the markup on screen is the one the server rendered, and a formula in a heading gives
+ * it a different `id` there, since only the server renders math while the tree is built.
  *
  * @param {Object} options
  * @param {string} [options.clobberPrefix='user-content-']
@@ -26,39 +32,20 @@ export function tableOfContentsPlugin({ clobberPrefix = 'user-content-', onChang
   const footnoteLabelIds = new Set(['footnote-label', `${clobberPrefix}footnote-label`]);
 
   return {
-    rehype: (processor) =>
-      processor.use(() => (tree, file) => {
-        file.data.tableOfContents = collectHeadings(tree).filter(({ id }) => !footnoteLabelIds.has(id));
-      }),
-    viewerEffect({ file }) {
-      onChange(file.data.tableOfContents ?? []);
+    viewerEffect({ markdownBody }) {
+      const headings = [...markdownBody.querySelectorAll(HEADING_SELECTOR)]
+        .map((heading) => ({ depth: Number(heading.tagName[1]), id: heading.id, text: getText(heading) }))
+        .filter(({ id, text }) => id && text && !footnoteLabelIds.has(id));
+
+      onChange(headings);
     },
   };
 }
 
-function collectHeadings(node, headings = []) {
-  if (node.type === 'element' && HEADING_TAG_NAMES.has(node.tagName)) {
-    const id = node.properties?.id;
-    const text = getText(node).replace(/\s+/g, ' ').trim();
+function getText(heading) {
+  const clone = heading.cloneNode(true);
 
-    if (id && text) {
-      headings.push({ depth: Number(node.tagName[1]), id, text });
-    }
+  clone.querySelectorAll(IGNORED_SELECTOR).forEach((element) => element.remove());
 
-    return headings;
-  }
-
-  node.children?.forEach((child) => collectHeadings(child, headings));
-
-  return headings;
-}
-
-function getText(node) {
-  if (node.type === 'text') return node.value;
-
-  // A formula rendered by KaTeX repeats itself: once hidden, for the eyes, and once as MathML,
-  // which carries the TeX source in an `annotation`. Only the MathML text is kept.
-  if (node.properties?.ariaHidden === 'true' || node.tagName === 'annotation') return '';
-
-  return node.children?.map(getText).join('') ?? '';
+  return clone.textContent.replace(/\s+/g, ' ').trim();
 }

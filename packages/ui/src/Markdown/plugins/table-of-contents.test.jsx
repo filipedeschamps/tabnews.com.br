@@ -1,6 +1,7 @@
 import { ThemeProvider } from '@primer/react';
 import { act } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 import { MarkdownViewer } from '../Markdown';
 
@@ -23,8 +24,21 @@ async function render(value, props = {}) {
 
 describe('ui', () => {
   describe('tableOfContentsPlugin', () => {
+    beforeAll(() => {
+      // `@bytemd/plugin-math` reads the formula from `innerText`, which jsdom does not implement.
+      Object.defineProperty(HTMLElement.prototype, 'innerText', {
+        configurable: true,
+        get() {
+          return this.textContent;
+        },
+      });
+    });
+
     afterEach(() => {
       document.body.innerHTML = '';
+      vi.restoreAllMocks();
+      vi.doUnmock('./katex-math.server');
+      vi.resetModules();
     });
 
     it('lists the headings in order, with their depth', async () => {
@@ -72,6 +86,52 @@ describe('ui', () => {
 
       expect(headings).toStrictEqual([{ depth: 2, id: 'user-content-título1', text: 'Título1' }]);
       expect(headingsWithPrefix).toStrictEqual([{ depth: 2, id: 'autor-content-título1', text: 'Título1' }]);
+    });
+
+    it('uses the text of a formula once, without its TeX source', async () => {
+      const { container, headings } = await render('## Fórmula $x^2$ no título');
+
+      expect(headings).toStrictEqual([
+        { depth: 2, id: container.querySelector('h2').id, text: 'Fórmula x2 no título' },
+      ]);
+    });
+
+    it('links to the headings rendered by the server after hydration, without warning', async () => {
+      const markdown = '## Fórmula $x^2$\n\n## Repetido\n\n## Repetido';
+      const container = document.createElement('div');
+
+      container.innerHTML = renderToStaticMarkup(
+        <ThemeProvider>
+          <MarkdownViewer value={markdown} />
+        </ThemeProvider>,
+      ).replace(/^(<link[^>]*>)+/, '');
+      document.body.append(container);
+
+      const errors = [];
+      vi.spyOn(console, 'error').mockImplementation((...args) => errors.push(args.join(' ')));
+
+      vi.doMock('./katex-math.server', () => import('./katex-math.browser'));
+      vi.resetModules();
+
+      const { ThemeProvider: ClientThemeProvider } = await import('@primer/react');
+      const { MarkdownViewer: ClientMarkdownViewer } = await import('../Markdown');
+      const onTableOfContentsChange = vi.fn();
+
+      await act(() => {
+        hydrateRoot(
+          container,
+          <ClientThemeProvider>
+            <ClientMarkdownViewer value={markdown} onTableOfContentsChange={onTableOfContentsChange} />
+          </ClientThemeProvider>,
+        );
+      });
+
+      const headings = onTableOfContentsChange.mock.lastCall[0];
+
+      expect(headings).toHaveLength(3);
+      expect(headings[0].text).toBe('Fórmula x2');
+      headings.forEach(({ id }) => expect(container.querySelector(`[id="${id}"]`)).not.toBeNull());
+      expect(errors.filter((error) => /hydrat/i.test(error))).toStrictEqual([]);
     });
 
     it('lists nothing when there are no headings', async () => {
