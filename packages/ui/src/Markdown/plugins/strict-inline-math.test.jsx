@@ -1,9 +1,9 @@
 import mathPlugin from '@bytemd/plugin-math';
-import { getProcessor } from 'bytemd';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { MarkdownViewer } from '../MarkdownViewer';
 import { usePlugins } from '../pipeline';
+import { getProcessor } from '../processor';
 import { strictInlineMathPlugin } from './strict-inline-math';
 
 const falsePositives = {

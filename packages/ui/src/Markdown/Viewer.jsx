@@ -1,5 +1,6 @@
-import { getProcessor } from 'bytemd';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+
+import { getProcessor } from './processor';
 
 /**
  * Same as the `Viewer` of `@bytemd/react`, except that the markup rendered by the server wins.
