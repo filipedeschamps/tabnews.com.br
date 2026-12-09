@@ -1,4 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act } from 'react';
+import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
 import Content from 'interface/components/Content';
@@ -134,6 +136,33 @@ describe('Content table of contents', () => {
       '#author-content-segundo',
     ]);
     items.forEach((item) => expect(document.querySelector(item.getAttribute('href'))).not.toBeNull());
+  });
+
+  // The headings are only known once the viewer runs in the browser, so the button must not be in
+  // the server HTML, or hydrating it would not match.
+  it('should add the table of contents after hydrating the server HTML, without warning', async () => {
+    const element = <Content content={{ ...post, body: bodyWithHeadings }} />;
+    const container = document.createElement('div');
+    const errors = [];
+
+    container.innerHTML = renderToString(element);
+    document.body.append(container);
+
+    expect(within(container).queryByRole('button', { name: 'Sumário' })).not.toBeInTheDocument();
+
+    const consoleError = vi.spyOn(console, 'error').mockImplementation((...args) => errors.push(args.join(' ')));
+    let root;
+
+    await act(() => {
+      root = hydrateRoot(container, element);
+    });
+
+    expect(await within(container).findByRole('button', { name: 'Sumário' })).toBeInTheDocument();
+    expect(errors.filter((error) => /hydrat/i.test(error))).toStrictEqual([]);
+
+    consoleError.mockRestore();
+    await act(() => root.unmount());
+    container.remove();
   });
 
   it('should not show the table of contents of a post with a single heading', async () => {
