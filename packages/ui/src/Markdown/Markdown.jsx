@@ -25,6 +25,7 @@ import {
   mermaidPlugin,
   removeDuplicateClobberPrefix,
   strictInlineMathPlugin,
+  tableOfContentsPlugin,
 } from './plugins';
 import { EditorStyles } from './styles';
 import { Viewer } from './Viewer';
@@ -75,6 +76,7 @@ export function usePlugins({
   clobberPrefix,
   copyAnchorLink,
   katexStylesheetHref,
+  onTableOfContentsChange,
   shouldAddNofollow,
   shouldRenderMath = true,
 }) {
@@ -96,6 +98,10 @@ export function usePlugins({
       removeDuplicateClobberPrefix({ clobberPrefix }),
     ];
 
+    if (onTableOfContentsChange) {
+      pluginList.push(tableOfContentsPlugin({ clobberPrefix, onChange: onTableOfContentsChange }));
+    }
+
     if (copyAnchorLink !== false) {
       pluginList.push(copyAnchorLinkPlugin());
     }
@@ -115,6 +121,7 @@ export function usePlugins({
     colorScheme,
     copyAnchorLink,
     katexStylesheetHref,
+    onTableOfContentsChange,
     shouldAddNofollow,
     shouldRenderMath,
   ]);
@@ -130,6 +137,7 @@ export function MarkdownViewer({
   footnoteBackLabel = 'Voltar ao conteúdo',
   footnoteLabel = 'Notas de rodapé',
   katexStylesheetHref,
+  onTableOfContentsChange,
   shouldAddNofollow,
   shouldRenderMath,
   ...props
@@ -140,6 +148,7 @@ export function MarkdownViewer({
     clobberPrefix,
     copyAnchorLink,
     katexStylesheetHref,
+    onTableOfContentsChange,
     shouldAddNofollow,
     shouldRenderMath,
   });

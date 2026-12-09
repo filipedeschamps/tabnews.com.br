@@ -9,6 +9,27 @@
   right: 0;
 }
 
+/* TableOfContentsMenu */
+.TableOfContentsLevel1 {
+  padding-inline-start: var(--base-size-16);
+}
+
+.TableOfContentsLevel2 {
+  padding-inline-start: var(--base-size-32);
+}
+
+.TableOfContentsLevel3 {
+  padding-inline-start: var(--base-size-48);
+}
+
+.TableOfContentsLevel4 {
+  padding-inline-start: var(--base-size-64);
+}
+
+.TableOfContentsLevel5 {
+  padding-inline-start: var(--base-size-80);
+}
+
 /* ViewMode */
 .Article {
   display: flex;
@@ -42,6 +63,11 @@
 .HeaderRow {
   display: flex;
   justify-content: space-between;
+}
+
+.HeaderActions {
+  display: flex;
+  gap: var(--base-size-4);
 }
 
 .Meta {
