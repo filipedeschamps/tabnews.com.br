@@ -31,7 +31,6 @@
     "@bytemd/plugin-highlight-ssr": "^1.22.0",
     "@bytemd/plugin-math": "^1.22.0",
     "@bytemd/plugin-mermaid": "^1.22.0",
-    "@bytemd/react": "^1.22.0",
     "@primer/octicons-react": "^19.40.0",
     "@primer/react": "^38.40.1",
     "bytemd": "^1.22.0",

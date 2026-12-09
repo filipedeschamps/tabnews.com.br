@@ -69,7 +69,7 @@ function whenLaidOut(element, signal, render) {
  * Same as `@bytemd/plugin-mermaid`, whose `actions` it reuses, except that it reads the source
  * even while the page is hidden, waits for layout, renders one diagram at a time, and a pass which
  * lost the race renders nothing.
- * @returns {import('@bytemd/react').ViewerProps['plugins'][0]}
+ * @returns {import('bytemd').BytemdPlugin}
  */
 export function mermaidPlugin({ locale, ...mermaidConfig } = {}) {
   return {
