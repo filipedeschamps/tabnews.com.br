@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { MarkdownViewer } from '../Markdown';
+import { MarkdownViewer } from '../MarkdownViewer';
 import { DEFAULT_STYLESHEET, KATEX_VERSION } from './katex-stylesheet';
 
 const installedStylesheetFile = createRequire(import.meta.url).resolve('katex/dist/katex.min.css');

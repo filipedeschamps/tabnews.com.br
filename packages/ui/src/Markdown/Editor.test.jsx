@@ -3,8 +3,8 @@ import { userEvent } from '@testing-library/user-event';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { MarkdownEditor } from './Markdown';
 import classes from './Markdown.module.css';
+import { MarkdownEditor } from './MarkdownEditor';
 
 // The icons of the toolbar, in the order bytemd builds them: a dropdown on the left, and the table
 // of contents, write-only and preview-only ones on the right.

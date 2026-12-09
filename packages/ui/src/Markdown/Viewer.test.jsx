@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { MarkdownViewer } from './Markdown';
+import { MarkdownViewer } from './MarkdownViewer';
 
 const value = 'Um $x^2$ inline';
 const valueWithDiagram = `${value}\n\n\`\`\`mermaid\ngraph TD\nA-->B\n\`\`\``;
@@ -289,7 +289,7 @@ async function importAsClient() {
   const { ThemeProvider: ClientThemeProvider } = await import('@primer/react');
 
   return {
-    ClientMarkdownViewer: (await import('./Markdown')).MarkdownViewer,
+    ClientMarkdownViewer: (await import('./MarkdownViewer')).MarkdownViewer,
     withTheme: (children, colorMode) => <ClientThemeProvider colorMode={colorMode}>{children}</ClientThemeProvider>,
   };
 }

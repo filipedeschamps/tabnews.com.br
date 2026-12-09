@@ -2,7 +2,8 @@ import mathPlugin from '@bytemd/plugin-math';
 import { getProcessor } from 'bytemd';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { MarkdownViewer, usePlugins } from '../Markdown';
+import { MarkdownViewer } from '../MarkdownViewer';
+import { usePlugins } from '../pipeline';
 import { strictInlineMathPlugin } from './strict-inline-math';
 
 const falsePositives = {
