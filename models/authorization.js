@@ -217,6 +217,17 @@ function filterOutput(user, feature, output) {
     filteredOutputValues.events.forEach((event) => delete event.originator_ip);
   }
 
+  if (feature === 'read:firewall:list' && can(user, feature)) {
+    if (output.events.length) {
+      filteredOutputValues = validator(output, {
+        firewall_event: 'required',
+      });
+      filteredOutputValues.events.forEach((event) => delete event.originator_ip);
+    } else {
+      filteredOutputValues = { affected: { users: [] }, events: [] };
+    }
+  }
+
   if (feature === 'read:content:tabcoins') {
     filteredOutputValues = validator(output, {
       tabcoins: 'required',
