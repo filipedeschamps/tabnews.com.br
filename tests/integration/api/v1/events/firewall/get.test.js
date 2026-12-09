@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import parseLinkHeader from 'parse-link-header';
 import { version as uuidVersion } from 'uuid';
 
@@ -124,6 +125,77 @@ describe('GET /api/v1/events/firewall', () => {
           },
         ],
       });
+    });
+
+    test('With a "firewall:block_contents:text_root" event', async () => {
+      const firewallRequestBuilder = new RequestBuilder('/api/v1/events/firewall');
+      await firewallRequestBuilder.buildUser({ with: ['read:firewall:list'] });
+
+      const contentsRequestBuilder = new RequestBuilder('/api/v1/contents');
+      const owner = await contentsRequestBuilder.buildUser();
+
+      const { responseBody: content1 } = await createContentViaApi(contentsRequestBuilder);
+      const { responseBody: content2 } = await createContentViaApi(contentsRequestBuilder);
+      const { response: content3Response } = await createContentViaApi(contentsRequestBuilder);
+
+      expect.soft(content3Response.status).toBe(429);
+
+      const firewallEvent = await orchestrator.getLastEvent();
+
+      expect(firewallEvent.type).toBe('firewall:block_contents:text_root');
+
+      const { response, responseBody } = await firewallRequestBuilder.get();
+
+      expect.soft(response.status).toBe(200);
+      expect(response.headers.get('X-Pagination-Total-Rows')).toBe('1');
+
+      expect(responseBody).toStrictEqual({
+        affected: {
+          contents: mapAffectedContentsData(content1, content2),
+          users: mapUsersData(owner),
+        },
+        events: [
+          {
+            created_at: firewallEvent.created_at.toISOString(),
+            id: firewallEvent.id,
+            metadata: {
+              from_rule: 'create:content:text_root',
+              contents: [content1.id, content2.id],
+            },
+            originator_user_id: owner.id,
+            type: 'firewall:block_contents:text_root',
+          },
+        ],
+      });
+    });
+
+    test('With "firewall:block_users" and "firewall:block_contents:text_root" events', async () => {
+      const firewallRequestBuilder = new RequestBuilder('/api/v1/events/firewall');
+      await firewallRequestBuilder.buildUser({ with: ['read:firewall:list'] });
+
+      const { user1, user2, firewallEvent: blockUsersEvent } = await createBlockUsersEvent();
+
+      const contentsRequestBuilder = new RequestBuilder('/api/v1/contents');
+      const owner = await contentsRequestBuilder.buildUser();
+
+      const { responseBody: content1 } = await createContentViaApi(contentsRequestBuilder);
+      const { responseBody: content2 } = await createContentViaApi(contentsRequestBuilder);
+      await createContentViaApi(contentsRequestBuilder);
+
+      const blockContentsEvent = await orchestrator.getLastEvent();
+
+      expect(blockContentsEvent.type).toBe('firewall:block_contents:text_root');
+
+      const { response, responseBody } = await firewallRequestBuilder.get();
+
+      expect.soft(response.status).toBe(200);
+      expect(response.headers.get('X-Pagination-Total-Rows')).toBe('2');
+      expect(responseBody.events.map(({ id }) => id)).toStrictEqual([blockContentsEvent.id, blockUsersEvent.id]);
+      expect(responseBody.affected.contents).toStrictEqual(mapAffectedContentsData(content1, content2));
+      expect(responseBody.affected.users).toHaveLength(3);
+      expect(responseBody.affected.users).toStrictEqual(
+        expect.arrayContaining([...mapAffectedUsersData(user1, user2), ...mapUsersData(owner)]),
+      );
     });
 
     test('With a reviewed "firewall:block_users" event', async () => {
@@ -257,5 +329,49 @@ function mapAffectedUsersData(...affected) {
   return affected.map((user) => ({
     ...user,
     features: [],
+  }));
+}
+
+async function createContentViaApi(contentsRequestBuilder) {
+  return await contentsRequestBuilder.post({
+    title: `New content - ${randomUUID()}`,
+    body: 'body',
+    status: 'published',
+  });
+}
+
+function mapAffectedContentsData(...affected) {
+  return affected.map((content) => ({
+    body: content.body,
+    children_deep_count: 0,
+    created_at: content.created_at,
+    deleted_at: null,
+    id: content.id,
+    owner_id: content.owner_id,
+    owner_username: content.owner_username,
+    parent_id: content.parent_id,
+    published_at: content.published_at,
+    slug: content.slug,
+    source_url: content.source_url,
+    status: 'firewall',
+    tabcoins: content.tabcoins,
+    tabcoins_credit: content.tabcoins_credit,
+    tabcoins_debit: content.tabcoins_debit,
+    title: content.title,
+    type: content.type,
+    updated_at: content.updated_at,
+  }));
+}
+
+function mapUsersData(...users) {
+  return users.map((user) => ({
+    id: user.id,
+    username: user.username,
+    created_at: user.created_at.toISOString(),
+    updated_at: user.updated_at.toISOString(),
+    description: user.description,
+    features: user.features,
+    tabcash: 0,
+    tabcoins: 0,
   }));
 }
