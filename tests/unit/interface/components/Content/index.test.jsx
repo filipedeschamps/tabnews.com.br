@@ -155,3 +155,21 @@ describe('Content deletion', () => {
     expect(screen.queryByText('Conteúdo excluído')).not.toBeInTheDocument();
   });
 });
+
+describe('Content mode', () => {
+  it('should follow a later change of the "mode" prop', () => {
+    const { rerender } = render(<Content content={repliedContent} rootContent={rootContent} mode="compact" />);
+
+    expect(button('Responder para author')).toBeInTheDocument();
+
+    rerender(<Content content={repliedContent} rootContent={rootContent} mode="deleted" />);
+
+    expect(screen.getByText('Conteúdo excluído')).toBeInTheDocument();
+    expect(screen.queryByText('Publicar')).not.toBeInTheDocument();
+
+    rerender(<Content content={repliedContent} rootContent={rootContent} mode="compact" />);
+
+    expect(button('Responder para author')).toBeInTheDocument();
+    expect(screen.queryByText('Conteúdo excluído')).not.toBeInTheDocument();
+  });
+});

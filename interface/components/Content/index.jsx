@@ -56,7 +56,14 @@ export default function Content({
   viewFrame = false,
 }) {
   const [componentMode, setComponentMode] = useState(mode);
+  const [previousMode, setPreviousMode] = useState(mode);
   const [contentObject, setContentObject] = useState(content);
+
+  // The parent may change the mode later, as the comment tree does when a comment is deleted.
+  if (mode !== previousMode) {
+    setPreviousMode(mode);
+    setComponentMode(mode);
+  }
   const { user } = useUser();
 
   useEffect(() => {

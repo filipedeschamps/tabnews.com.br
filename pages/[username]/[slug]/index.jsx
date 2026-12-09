@@ -267,8 +267,6 @@ function RenderChildrenTree({ autoExpandPath, childrenList, onDelete, pageRootOw
 
               <div className={clsx(classes.ChildCompactRow, isPublished && classes.ChildCompactRowPublished)}>
                 <Content
-                  // The mode only sets the initial state of `Content`, so a deletion needs a new one.
-                  key={isPublished ? 'compact' : 'deleted'}
                   content={{ owner_id, owner_username, parent_id: id, slug }}
                   mode={isPublished ? 'compact' : 'deleted'}
                   rootContent={rootContent}
