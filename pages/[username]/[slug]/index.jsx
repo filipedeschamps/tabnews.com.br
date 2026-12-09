@@ -2,13 +2,14 @@ import { findPathToNode, scrollToElementWithRetry, truncate } from '@tabnews/hel
 import { useTreeCollapse } from '@tabnews/hooks';
 import { clsx } from 'clsx';
 import { getStaticPropsRevalidate } from 'next-swr';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
 
 import { AdBanner, Button, Confetti, Content, DefaultLayout, Link, TabCoinButtons, Tooltip } from '@/TabNewsUI';
 import { CommentDiscussionIcon, CommentIcon, FoldIcon, UnfoldIcon } from '@/TabNewsUI/icons';
 import { NotFoundError, ValidationError } from 'errors';
 import webserver from 'infra/webserver.js';
+import { applyDeletedContents } from 'interface';
 import authorization from 'models/authorization.js';
 import content from 'models/content.js';
 import removeMarkdown from 'models/remove-markdown.js';
@@ -19,9 +20,30 @@ import classes from './index.module.css';
 const initialRenderIntent = 100;
 const renderIncrement = 50;
 
+const noDeletedIds = new Set();
+
 export default function Post({ contentFound, rootContentFound, parentContentFound, contentMetadata }) {
   const [showConfetti, setShowConfetti] = useState(false);
   const [autoExpandPath, setAutoExpandPath] = useState(null);
+  // What was deleted on this page, so it looks the same as it will after a reload. Tied to the page
+  // content, so that it starts empty when navigating to another one.
+  const [deletedContents, setDeletedContents] = useState({ pageId: contentFound.id, ids: noDeletedIds });
+  const deletedIds = deletedContents.pageId === contentFound.id ? deletedContents.ids : noDeletedIds;
+  const isDeleted = deletedIds.has(contentFound.id);
+  const childrenList = useMemo(
+    () => applyDeletedContents(contentFound.children, deletedIds),
+    [contentFound.children, deletedIds],
+  );
+
+  const handleDelete = useCallback(
+    (id) =>
+      setDeletedContents((previous) => {
+        const ids = new Set(previous.pageId === contentFound.id ? previous.ids : noDeletedIds);
+        ids.add(id);
+        return { pageId: contentFound.id, ids };
+      }),
+    [contentFound.id],
+  );
 
   const {
     data: { body: adsFound },
@@ -91,41 +113,45 @@ export default function Post({ contentFound, rootContentFound, parentContentFoun
 
         <div className={classes.RootContentRow}>
           <div className={classes.TabCoinColumn}>
-            <TabCoinButtons key={contentFound.id} content={contentFound} />
+            <TabCoinButtons key={contentFound.id} content={isDeleted ? { status: 'deleted' } : contentFound} />
             <div className={classes.RootDivider} />
           </div>
 
           <div className={clsx(classes.RootContentBody, !contentFound.title && classes.RootContentBodyNoTitle)}>
-            <Content key={contentFound.id} content={contentFound} mode="view" />
+            <Content key={contentFound.id} content={contentFound} mode="view" onDelete={handleDelete} />
           </div>
         </div>
 
-        <div className={classes.ReplyBoxWrapper}>
-          <div className={classes.ReplyBox}>
-            <Content
+        {/* Once deleted, this page answers with "404", so nothing else of it is left. */}
+        {!isDeleted && (
+          <div className={classes.ReplyBoxWrapper}>
+            <div className={classes.ReplyBox}>
+              <Content
+                key={contentFound.id}
+                content={{
+                  owner_id: contentFound.owner_id,
+                  owner_username: contentFound.owner_username,
+                  parent_id: contentFound.id,
+                  slug: contentFound.slug,
+                }}
+                rootContent={rootContentFound || contentFound}
+                mode="compact"
+              />
+            </div>
+
+            <AdBanner ad={adsFound[0]} isLoading={isLoadingAd} className={classes.AdBanner} />
+
+            <RenderChildrenTree
               key={contentFound.id}
-              content={{
-                owner_id: contentFound.owner_id,
-                owner_username: contentFound.owner_username,
-                parent_id: contentFound.id,
-                slug: contentFound.slug,
-              }}
+              autoExpandPath={autoExpandPath}
+              childrenList={childrenList}
+              onDelete={handleDelete}
+              pageRootOwnerId={contentFound.owner_id}
+              renderIntent={initialRenderIntent}
               rootContent={rootContentFound || contentFound}
-              mode="compact"
             />
           </div>
-
-          <AdBanner ad={adsFound[0]} isLoading={isLoadingAd} className={classes.AdBanner} />
-
-          <RenderChildrenTree
-            key={contentFound.id}
-            autoExpandPath={autoExpandPath}
-            childrenList={contentFound.children}
-            pageRootOwnerId={contentFound.owner_id}
-            renderIntent={initialRenderIntent}
-            rootContent={rootContentFound || contentFound}
-          />
-        </div>
+        )}
       </DefaultLayout>
     </>
   );
@@ -196,7 +222,7 @@ function InReplyToLinks({ content, parentContent, rootContent }) {
   );
 }
 
-function RenderChildrenTree({ autoExpandPath, childrenList, pageRootOwnerId, renderIntent, rootContent }) {
+function RenderChildrenTree({ autoExpandPath, childrenList, onDelete, pageRootOwnerId, renderIntent, rootContent }) {
   const { nodeStates, handleCollapse, handleExpand } = useTreeCollapse({
     nodes: childrenList,
     totalBudget: renderIntent,
@@ -235,10 +261,14 @@ function RenderChildrenTree({ autoExpandPath, childrenList, pageRootOwnerId, ren
             </div>
 
             <div className={classes.ChildContentColumn}>
-              {isPublished && <Content content={child} isPageRootOwner={isPageRootOwner} mode="view" />}
+              {isPublished && (
+                <Content content={child} isPageRootOwner={isPageRootOwner} mode="view" onDelete={onDelete} />
+              )}
 
               <div className={clsx(classes.ChildCompactRow, isPublished && classes.ChildCompactRowPublished)}>
                 <Content
+                  // The mode only sets the initial state of `Content`, so a deletion needs a new one.
+                  key={isPublished ? 'compact' : 'deleted'}
                   content={{ owner_id, owner_username, parent_id: id, slug }}
                   mode={isPublished ? 'compact' : 'deleted'}
                   rootContent={rootContent}
@@ -250,6 +280,7 @@ function RenderChildrenTree({ autoExpandPath, childrenList, pageRootOwnerId, ren
                 <RenderChildrenTree
                   autoExpandPath={autoExpandPath?.[0] === id ? autoExpandPath?.slice(1) : null}
                   childrenList={children}
+                  onDelete={onDelete}
                   pageRootOwnerId={pageRootOwnerId}
                   renderIntent={expandedSize - 1}
                   rootContent={rootContent}

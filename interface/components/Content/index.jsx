@@ -46,7 +46,15 @@ const CONTENT_TITLE_PLACEHOLDER_EXAMPLES = [
 
 const BODY_MAX_LENGTH = 20_000;
 
-export default function Content({ children, content, isPageRootOwner, mode = 'view', rootContent, viewFrame = false }) {
+export default function Content({
+  children,
+  content,
+  isPageRootOwner,
+  mode = 'view',
+  onDelete,
+  rootContent,
+  viewFrame = false,
+}) {
   const [componentMode, setComponentMode] = useState(mode);
   const [contentObject, setContentObject] = useState(content);
   const { user } = useUser();
@@ -104,6 +112,7 @@ export default function Content({ children, content, isPageRootOwner, mode = 'vi
         setComponentMode={setComponentMode}
         contentObject={contentObject}
         isPageRootOwner={isPageRootOwner}
+        onDelete={onDelete}
         viewFrame={viewFrame}>
         {children}
       </ViewMode>
@@ -153,7 +162,7 @@ function ViewModeOptionsMenu({ onDelete, onComponentModeChange }) {
   );
 }
 
-function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, viewFrame }) {
+function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, onDelete, viewFrame }) {
   const { user, fetchUser } = useUser();
   const [globalErrorMessage, setGlobalErrorMessage] = useState(null);
   const confirm = useConfirm();
@@ -184,6 +193,7 @@ function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, 
 
     if (response.status === 200) {
       setComponentMode('deleted');
+      onDelete?.(contentObject.id);
     } else {
       setGlobalErrorMessage({ error: responseBody });
     }
