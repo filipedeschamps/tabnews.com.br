@@ -106,3 +106,49 @@ describe('Content reply box', () => {
     expect(button('Responder para author')).toBeDisabled();
   });
 });
+
+describe('Content table of contents', () => {
+  const post = {
+    id: 'post-id',
+    owner_id: 'author-id',
+    owner_username: 'author',
+    parent_id: null,
+    slug: 'post-slug',
+    status: 'published',
+    title: 'Post title',
+    published_at: '2026-01-01T00:00:00.000Z',
+  };
+  const bodyWithHeadings = '## Primeiro\n\nTexto.\n\n### Detalhe\n\nTexto.\n\n## Segundo\n\nTexto.';
+
+  it('should list the headings of a post, linking to their ids', async () => {
+    render(<Content content={{ ...post, body: bodyWithHeadings }} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sumário' }));
+
+    const items = await screen.findAllByRole('menuitem');
+
+    expect(items.map((item) => item.textContent)).toStrictEqual(['Primeiro', 'Detalhe', 'Segundo']);
+    expect(items.map((item) => item.getAttribute('href'))).toStrictEqual([
+      '#author-content-primeiro',
+      '#author-content-detalhe',
+      '#author-content-segundo',
+    ]);
+    items.forEach((item) => expect(document.querySelector(item.getAttribute('href'))).not.toBeNull());
+  });
+
+  it('should not show the table of contents of a post with a single heading', async () => {
+    render(<Content content={{ ...post, body: '## Único\n\nTexto.' }} />);
+
+    await waitFor(() => expect(document.getElementById('author-content-único')).not.toBeNull());
+
+    expect(screen.queryByRole('button', { name: 'Sumário' })).not.toBeInTheDocument();
+  });
+
+  it('should not show the table of contents of a comment', async () => {
+    render(<Content content={{ ...post, parent_id: 'parent-id', title: null, body: bodyWithHeadings }} />);
+
+    await waitFor(() => expect(document.getElementById('author-content-segundo')).not.toBeNull());
+
+    expect(screen.queryByRole('button', { name: 'Sumário' })).not.toBeInTheDocument();
+  });
+});

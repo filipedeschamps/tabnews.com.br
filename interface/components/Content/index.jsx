@@ -28,7 +28,7 @@ import {
   useConfirm,
   Viewer,
 } from '@/TabNewsUI';
-import { KebabHorizontalIcon, LinkIcon, PencilIcon, ShareIcon, TrashIcon } from '@/TabNewsUI/icons';
+import { KebabHorizontalIcon, LinkIcon, ListUnorderedIcon, PencilIcon, ShareIcon, TrashIcon } from '@/TabNewsUI/icons';
 import webserver from 'infra/webserver';
 import { createErrorMessage, getLoginUrl, isValidJsonString, processNdJsonStream, useUser } from 'interface';
 
@@ -45,6 +45,9 @@ const CONTENT_TITLE_PLACEHOLDER_EXAMPLES = [
 ];
 
 const BODY_MAX_LENGTH = 20_000;
+
+// With a single heading there is nowhere to navigate to.
+const TABLE_OF_CONTENTS_MIN_HEADINGS = 2;
 
 export default function Content({ children, content, isPageRootOwner, mode = 'view', rootContent, viewFrame = false }) {
   const [componentMode, setComponentMode] = useState(mode);
@@ -153,9 +156,51 @@ function ViewModeOptionsMenu({ onDelete, onComponentModeChange }) {
   );
 }
 
+const TABLE_OF_CONTENTS_LEVEL_CLASS_NAMES = [
+  undefined,
+  classes.TableOfContentsLevel1,
+  classes.TableOfContentsLevel2,
+  classes.TableOfContentsLevel3,
+  classes.TableOfContentsLevel4,
+  classes.TableOfContentsLevel5,
+];
+
+function TableOfContentsMenu({ headings }) {
+  const minDepth = Math.min(...headings.map(({ depth }) => depth));
+
+  return (
+    <div className={classes.OptionsMenuWrapper}>
+      <div className={classes.OptionsMenuAnchor}>
+        <ActionMenu>
+          <ActionMenu.Anchor>
+            <IconButton size="small" icon={ListUnorderedIcon} aria-label="Sumário" />
+          </ActionMenu.Anchor>
+
+          <ActionMenu.Overlay width="medium" maxHeight="large" overflow="auto">
+            <ActionList>
+              <ActionList.Group>
+                <ActionList.GroupHeading>Sumário</ActionList.GroupHeading>
+                {headings.map(({ depth, id, text }) => (
+                  <ActionList.LinkItem
+                    key={id}
+                    href={`#${id}`}
+                    className={TABLE_OF_CONTENTS_LEVEL_CLASS_NAMES[depth - minDepth]}>
+                    {text}
+                  </ActionList.LinkItem>
+                ))}
+              </ActionList.Group>
+            </ActionList>
+          </ActionMenu.Overlay>
+        </ActionMenu>
+      </div>
+    </div>
+  );
+}
+
 function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, viewFrame }) {
   const { user, fetchUser } = useUser();
   const [globalErrorMessage, setGlobalErrorMessage] = useState(null);
+  const [tableOfContents, setTableOfContents] = useState([]);
   const confirm = useConfirm();
 
   const handleClickDelete = async () => {
@@ -190,6 +235,8 @@ function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, 
   };
 
   const isOptionsMenuVisible = user?.id === contentObject.owner_id || user?.features?.includes('update:content:others');
+  const isRootContent = !contentObject.parent_id;
+  const isTableOfContentsVisible = isRootContent && tableOfContents.length >= TABLE_OF_CONTENTS_MIN_HEADINGS;
 
   return (
     <article
@@ -228,9 +275,12 @@ function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, 
               <PastTime direction="n" date={contentObject.published_at} position="absolute" />
             </Link>
           </div>
-          {isOptionsMenuVisible && (
-            <ViewModeOptionsMenu onComponentModeChange={setComponentMode} onDelete={handleClickDelete} />
-          )}
+          <div className={classes.HeaderActions}>
+            {isTableOfContentsVisible && <TableOfContentsMenu headings={tableOfContents} />}
+            {isOptionsMenuVisible && (
+              <ViewModeOptionsMenu onComponentModeChange={setComponentMode} onDelete={handleClickDelete} />
+            )}
+          </div>
         </div>
 
         {!contentObject.parent_id && contentObject.title && (
@@ -240,7 +290,11 @@ function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, 
         )}
       </div>
       <div className={classes.ViewerWrapper}>
-        <Viewer value={contentObject.body} clobberPrefix={`${contentObject.owner_username}-content-`} />
+        <Viewer
+          value={contentObject.body}
+          clobberPrefix={`${contentObject.owner_username}-content-`}
+          onTableOfContentsChange={isRootContent ? setTableOfContents : undefined}
+        />
       </div>
       {contentObject.source_url && (
         <div>
