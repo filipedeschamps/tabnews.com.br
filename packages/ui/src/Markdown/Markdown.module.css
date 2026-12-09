@@ -1,3 +1,29 @@
 .Editor {
   width: 100%;
 }
+
+/* The box of `.bytemd`, `.bytemd-toolbar` and `.bytemd-body` in `styles/editor.css`. */
+.EditorSkeleton {
+  display: inline-block;
+  width: 100%;
+  padding: 1px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+/* A 24px icon, the 4px padding above and below it, and the border. */
+.EditorSkeletonToolbar {
+  height: 33px;
+  border-bottom: 1px solid var(--borderColor-default);
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+  background-color: var(--bgColor-muted);
+  box-sizing: border-box;
+}
+
+.EditorSkeletonBody {
+  min-height: 150px;
+  border-radius: 6px;
+  background-color: var(--bgColor-default);
+}

@@ -4,6 +4,7 @@ import { clsx } from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 
 import { ByteMdEditor } from './ByteMdEditor';
+import { defaultEditorHeight } from './EditorSkeleton';
 import classes from './Markdown.module.css';
 import { useMarkdownPipeline } from './pipeline';
 import { EditorStyles } from './styles';
@@ -25,7 +26,7 @@ function getInputStyle() {
 export function MarkdownEditor({
   autoFocus = false,
   editorConfig = {},
-  initialHeight = '30vh',
+  initialHeight = defaultEditorHeight,
   isInvalid,
   mode = 'split', // 'tab'
   onKeyDown,

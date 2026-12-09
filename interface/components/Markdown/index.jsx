@@ -9,17 +9,9 @@ const shouldAddNofollow = (url) => !isTrustedDomain(url);
 export const katexStylesheetHref = '/katex/0.19.0/katex.min.css';
 
 export default function Viewer(props) {
-  return MarkdownViewer({
-    katexStylesheetHref,
-    shouldAddNofollow,
-    ...props,
-  });
+  return <MarkdownViewer katexStylesheetHref={katexStylesheetHref} shouldAddNofollow={shouldAddNofollow} {...props} />;
 }
 
 export function Editor(props) {
-  return MarkdownEditor({
-    katexStylesheetHref,
-    shouldAddNofollow,
-    ...props,
-  });
+  return <MarkdownEditor katexStylesheetHref={katexStylesheetHref} shouldAddNofollow={shouldAddNofollow} {...props} />;
 }

@@ -1,4 +1,4 @@
-export { MarkdownEditor } from './MarkdownEditor.jsx';
+export { MarkdownEditor } from './LazyMarkdownEditor.jsx';
 export { MarkdownViewer } from './MarkdownViewer.jsx';
 export {
   anchorHeadersPlugin,

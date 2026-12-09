@@ -2,6 +2,9 @@ import { Editor } from 'bytemd';
 import { useEffect, useRef } from 'react';
 import tippy from 'tippy.js';
 
+// A side effect at the top of the module, although the package declares only its CSS as having any.
+// That is fine, since it only has to run where the editor is used, and it is the only way to reach
+// the tippy instances that bytemd creates.
 // tippy warns whenever an interactive tooltip is not the next sibling of its reference, since a
 // keyboard would tab past it. Repeating the placement tippy already gives them only tells it the
 // order is deliberate, which it is: the dropdowns of the toolbar are not focusable to begin with,
