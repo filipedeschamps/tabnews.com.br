@@ -1,10 +1,11 @@
 import mathPlugin from '@bytemd/plugin-math';
-import { getProcessor } from 'bytemd';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { MarkdownViewer, usePlugins } from '../Markdown';
+import { MarkdownViewer } from '../MarkdownViewer';
+import { usePlugins } from '../pipeline';
+import { getProcessor } from '../processor';
 import { katexMathPlugin, katexRawGuardPlugin } from './katex-math';
 
 // One goes on the root and the other nested, since the guard has to reach the whole tree.
@@ -117,7 +118,7 @@ describe('ui', () => {
       vi.doMock('./katex-math.server', () => import('./katex-math.browser'));
       vi.resetModules();
 
-      const { MarkdownViewer: WithoutPlugin } = await import('../Markdown');
+      const { MarkdownViewer: WithoutPlugin } = await import('../MarkdownViewer');
 
       expect(withPlugin).toBe(renderToStaticMarkup(<WithoutPlugin value={payload} {...props} />));
     });
