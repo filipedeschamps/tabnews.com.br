@@ -1,6 +1,7 @@
 import { NotFoundError } from 'errors';
 import database from 'infra/database';
 import content from 'models/content';
+import pagination from 'models/pagination';
 import user from 'models/user';
 
 import eventTypes from './event-types';
@@ -25,6 +26,77 @@ async function findByEventId(eventId) {
     affected: affectedData,
     events: relatedEvents,
   };
+}
+
+async function findAllWithPagination(values) {
+  const offset = (values.page - 1) * values.per_page;
+
+  const firewallEventsQuery = {
+    text: `
+      SELECT
+        *,
+        COUNT(*) OVER()::INTEGER AS total_rows
+      FROM
+        events
+      WHERE
+        type = ANY($1)
+      ORDER BY
+        created_at DESC
+      LIMIT $2 OFFSET $3
+    ;`,
+    values: [eventTypes.firewall, values.per_page, offset],
+  };
+
+  const firewallEventsResults = await database.query(firewallEventsQuery);
+
+  values.total_rows = firewallEventsResults.rows[0]?.total_rows ?? (await countFirewallEvents());
+
+  const firewallEvents = firewallEventsResults.rows.map(({ total_rows, ...event }) => event);
+
+  if (!firewallEvents.length) {
+    return {
+      affected: { users: [] },
+      events: [],
+      pagination: pagination.get(values),
+    };
+  }
+
+  const reviewEvents = await findReviewEvents(firewallEvents.map(({ id }) => id));
+  const events = [...firewallEvents, ...reviewEvents].sort((first, second) => second.created_at - first.created_at);
+
+  return {
+    affected: await getAffectedData(events),
+    events,
+    pagination: pagination.get(values),
+  };
+}
+
+async function countFirewallEvents() {
+  const query = {
+    text: 'SELECT COUNT(*)::INTEGER AS total_rows FROM events WHERE type = ANY($1);',
+    values: [eventTypes.firewall],
+  };
+
+  const results = await database.query(query);
+  return results.rows[0].total_rows;
+}
+
+async function findReviewEvents(firewallEventIds) {
+  const query = {
+    text: `
+      SELECT
+        *
+      FROM
+        events
+      WHERE
+        type = ANY($1)
+        AND metadata->'related_events' ?| $2::text[]
+    ;`,
+    values: [eventTypes.review, firewallEventIds],
+  };
+
+  const results = await database.query(query);
+  return results.rows;
 }
 
 async function getAffectedData(events) {
@@ -100,5 +172,6 @@ async function findAllRelatedEvents(id) {
 
 export default Object.freeze({
   findAllRelatedEvents,
+  findAllWithPagination,
   findByEventId,
 });
