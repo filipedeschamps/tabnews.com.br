@@ -9,4 +9,13 @@ Copy of the build of [`bytemd@1.22.0`](https://github.com/bytedance/bytemd/tree/
 
 It lives here because a patch applied by the package manager would only reach this repository, not the projects that install `@tabnews/ui`.
 
-The only change to `index.mjs` is the `eslint-disable` at the top. Prettier ignores the file too, so that it can be compared with the original.
+`codemirror6.mjs` is not part of bytemd. It is our adapter, which exposes over CodeMirror 6 the part of the CodeMirror 5 API that bytemd and its plugins use.
+
+The changes to `index.mjs` are:
+
+- the `eslint-disable` at the top;
+- `createCodeMirror` comes from `codemirror6.mjs` instead of `codemirror-ssr`;
+- the `Tab` and `Shift-Tab` key map is gone, since the adapter already binds both keys;
+- the editor is destroyed along with the component, because CodeMirror 6 listens to the window and the document.
+
+Prettier ignores `index.mjs` too, so that it can be compared with the original.

@@ -24,7 +24,7 @@ describe('ui', () => {
     });
 
     it('does not take the focus away from the page when it mounts', async () => {
-      const { container } = await renderEditor(focusableEditor);
+      const { container } = await renderEditor();
 
       expect(container.contains(document.activeElement)).toBe(false);
     });
@@ -48,7 +48,7 @@ describe('ui', () => {
     });
 
     it('gives the panes back to bytemd once the reader asks for the write-only pane', async () => {
-      const { container } = await renderEditor(focusableEditor);
+      const { container } = await renderEditor();
 
       await click(container, writeOnlyIcon);
 
@@ -60,7 +60,7 @@ describe('ui', () => {
     });
 
     it('focuses the text area when it is asked to', async () => {
-      const { container } = await renderEditor({ ...focusableEditor, autoFocus: true });
+      const { container } = await renderEditor({ autoFocus: true });
 
       expect(container.contains(document.activeElement)).toBe(true);
     });
@@ -139,66 +139,104 @@ describe('ui', () => {
       expect(container.querySelector(writeOnlyIcon)).not.toBeNull();
     });
 
-    describe('input style', () => {
-      let platform;
+    it('bolds the word under the cursor, and takes the bold back', async () => {
+      const { container } = await renderEditor({ value: 'one two' });
+      const editor = codeMirror(container);
 
-      beforeEach(() => {
-        platform = vi.spyOn(window.navigator, 'platform', 'get');
-      });
+      editor.setSelection({ line: 0, ch: 5 }, { line: 0, ch: 5 });
+      press(container, { key: 'b', ctrlKey: true });
 
-      // Not `vi.restoreAllMocks()`, which would also take away the `matchMedia` the setup mocks.
-      afterEach(() => {
-        platform.mockRestore();
-        vi.unstubAllGlobals();
-      });
+      expect(editor.getValue()).toBe('one **two**');
+      expect(selectedText(editor)).toBe('two');
 
-      it('types into a textarea on macOS with a fine pointer', async () => {
-        platform.mockReturnValue('MacIntel');
+      press(container, { key: 'b', ctrlKey: true });
 
-        const { container } = await renderEditor();
+      expect(editor.getValue()).toBe('one two');
+      expect(selectedText(editor)).toBe('two');
+    });
 
-        expect(inputStyle(container)).toBe('textarea');
-      });
+    it('bolds the selection', async () => {
+      const { container } = await renderEditor({ value: 'one two three' });
+      const editor = codeMirror(container);
 
-      it('keeps contenteditable outside macOS', async () => {
-        platform.mockReturnValue('Win32');
+      editor.setSelection({ line: 0, ch: 0 }, { line: 0, ch: 7 });
+      press(container, { key: 'b', ctrlKey: true });
 
-        const { container } = await renderEditor();
+      expect(editor.getValue()).toBe('**one two** three');
+      expect(selectedText(editor)).toBe('one two');
+    });
 
-        expect(inputStyle(container)).toBe('contenteditable');
-      });
+    it('continues a list on Enter', async () => {
+      const { container } = await renderEditor({ value: '- one' });
+      const editor = codeMirror(container);
 
-      it('keeps contenteditable on macOS touch screens', async () => {
-        platform.mockReturnValue('MacIntel');
-        vi.stubGlobal('matchMedia', (query) => ({
-          matches: query === '(pointer: coarse)',
-          media: query,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-        }));
+      editor.setSelection({ line: 0, ch: 5 }, { line: 0, ch: 5 });
+      press(container, { key: 'Enter' });
 
-        const { container } = await renderEditor();
+      expect(editor.getValue()).toBe('- one\n- ');
+    });
 
-        expect(inputStyle(container)).toBe('contenteditable');
-      });
+    it('indents on Tab and unindents on Shift+Tab', async () => {
+      const { container } = await renderEditor({ value: 'one' });
+      const editor = codeMirror(container);
 
-      it('keeps the input style given by the page', async () => {
-        platform.mockReturnValue('MacIntel');
+      press(container, { key: 'Tab' });
 
-        const { container } = await renderEditor({ editorConfig: { inputStyle: 'contenteditable' } });
+      expect(editor.getValue()).toBe('    one');
 
-        expect(inputStyle(container)).toBe('contenteditable');
-      });
+      press(container, { key: 'Tab', shiftKey: true });
+
+      expect(editor.getValue()).toBe('one');
+    });
+
+    it('checks the spelling and capitalizes the sentences', async () => {
+      const { container } = await renderEditor();
+      const content = container.querySelector('.cm-content');
+
+      expect(content).toHaveAttribute('contenteditable', 'true');
+      expect(content).toHaveAttribute('spellcheck', 'true');
+      expect(content).toHaveAttribute('autocapitalize', 'sentences');
+    });
+
+    it('lets the page insert text at the cursor through the element of the editor', async () => {
+      const onChange = vi.fn();
+      const { container } = await renderEditor({ value: 'Hello, !', onChange });
+      const editor = container.querySelector('.cm-content').closest('.cm-editor').CodeMirror;
+
+      editor.setSelection({ line: 0, ch: 7 }, { line: 0, ch: 7 });
+      editor.replaceSelection('user');
+
+      expect(editor.getValue()).toBe('Hello, user!');
+      expect(onChange).toHaveBeenLastCalledWith('Hello, user!');
+    });
+
+    it('stops listening to the document once it is unmounted', async () => {
+      const { unmount } = await renderEditor();
+      const removeEventListener = vi.spyOn(document, 'removeEventListener');
+
+      await unmount();
+
+      expect(removeEventListener).toHaveBeenCalledWith('selectionchange', expect.any(Function));
+
+      removeEventListener.mockRestore();
     });
   });
 });
 
-// jsdom has no `contentEditable`, the input style of the editor outside macOS, and only focuses
-// what it takes for a focusable area — a textarea being one.
-const focusableEditor = { editorConfig: { inputStyle: 'textarea' } };
+function codeMirror(container) {
+  return container.querySelector('.cm-editor').CodeMirror;
+}
 
-function inputStyle(container) {
-  return container.querySelector('.CodeMirror').CodeMirror.getOption('inputStyle');
+function selectedText(editor) {
+  const [selection] = editor.listSelections();
+
+  return editor.getRange(selection.from(), selection.to());
+}
+
+function press(container, init) {
+  container
+    .querySelector('.cm-content')
+    .dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
 }
 
 function editorWrapper(container) {
@@ -206,13 +244,7 @@ function editorWrapper(container) {
 }
 
 function scroll(container) {
-  container.querySelector('.CodeMirror-scroll').dispatchEvent(new Event('scroll'));
-
-  // A browser would have CodeMirror emit this one off the event above, but jsdom has no layout and
-  // CodeMirror ignores the scroll of a scroller it measures as having no height.
-  const codeMirror = container.querySelector('.CodeMirror').CodeMirror;
-
-  codeMirror.constructor.signal(codeMirror, 'scroll');
+  container.querySelector('.cm-scroller').dispatchEvent(new Event('scroll'));
 }
 
 function click(container, selector) {
