@@ -72,6 +72,8 @@ function createEditor(element, options) {
 
   const contentAttributes = {};
   if (options.spellcheck) contentAttributes.spellcheck = 'true';
+  // CodeMirror 6 turns it off by default, which keeps the iOS keyboard from correcting and suggesting words.
+  if (options.autocorrect) contentAttributes.autocorrect = 'on';
   if (options.autocapitalize) contentAttributes.autocapitalize = options.autocapitalize;
 
   function emit(type, ...args) {

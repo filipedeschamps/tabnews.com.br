@@ -251,13 +251,16 @@ describe('ui', () => {
       expect(editor.getValue()).toBe('one');
     });
 
-    it('checks the spelling and capitalizes the sentences', async () => {
+    it('checks the spelling, corrects the words and capitalizes the sentences', async () => {
       const { container } = await renderEditor();
       const content = container.querySelector('.cm-content');
 
       expect(content).toHaveAttribute('contenteditable', 'true');
       expect(content).toHaveAttribute('spellcheck', 'true');
+      expect(content).toHaveAttribute('autocorrect', 'on');
       expect(content).toHaveAttribute('autocapitalize', 'sentences');
+      // The text predicted ahead of the cursor stays off, as it can interfere with the editor.
+      expect(content).toHaveAttribute('writingsuggestions', 'false');
     });
 
     it('lets the page insert text at the cursor through the element of the editor', async () => {

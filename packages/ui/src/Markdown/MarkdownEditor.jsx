@@ -60,6 +60,7 @@ export function MarkdownEditor({
         editorConfig={{
           autofocus: autoFocus,
           autocapitalize: 'sentences',
+          autocorrect: true,
           spellcheck: true,
           ...editorConfig,
         }}
