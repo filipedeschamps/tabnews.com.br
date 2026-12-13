@@ -1,6 +1,7 @@
-import { Editor } from 'bytemd';
 import { useEffect, useRef } from 'react';
 import tippy from 'tippy.js';
+
+import { Editor } from './bytemd';
 
 // A side effect at the top of the module, although the package declares only its CSS as having any.
 // That is fine, since it only has to run where the editor is used, and it is the only way to reach

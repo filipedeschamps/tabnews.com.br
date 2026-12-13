@@ -1,8 +1,8 @@
 'use client';
-import byteMDLocale from 'bytemd/locales/pt_BR.json';
 import { clsx } from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 
+import byteMDLocale from './bytemd/locales/pt_BR.json';
 import { ByteMdEditor } from './ByteMdEditor';
 import { defaultEditorHeight } from './EditorSkeleton';
 import classes from './Markdown.module.css';
