@@ -4,7 +4,7 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
-import { Compartment, EditorSelection, EditorState, Prec } from '@codemirror/state';
+import { Compartment, EditorSelection, EditorState, Prec, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder as placeholderExtension } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
@@ -145,8 +145,13 @@ function createEditor(element, options) {
 
   const adapter = {
     getValue: () => doc().toString(),
+    // Text loaded into an empty editor, such as a draft, stays out of the history. Otherwise, undoing would
+    // erase it.
     setValue(value) {
-      view.dispatch({ changes: { from: 0, to: doc().length, insert: value } });
+      view.dispatch({
+        changes: { from: 0, to: doc().length, insert: value },
+        annotations: Transaction.addToHistory.of(doc().length > 0),
+      });
     },
     focus: () => view.focus(),
     destroy: () => view.destroy(),

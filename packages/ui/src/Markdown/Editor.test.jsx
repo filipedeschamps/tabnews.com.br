@@ -194,6 +194,50 @@ describe('ui', () => {
       expect(onKeyDown).toHaveBeenCalledExactlyOnceWith(event);
     });
 
+    it('keeps the text loaded into an empty editor when undoing', async () => {
+      const { container, rerender } = await renderEditor();
+      const editor = codeMirror(container);
+
+      await rerender({ value: 'draft' });
+
+      expect(editor.getValue()).toBe('draft');
+
+      press(container, { key: 'z', ctrlKey: true });
+
+      expect(editor.getValue()).toBe('draft');
+
+      editor.setSelection({ line: 0, ch: 5 }, { line: 0, ch: 5 });
+      editor.replaceSelection(' edited');
+
+      expect(editor.getValue()).toBe('draft edited');
+
+      press(container, { key: 'z', ctrlKey: true });
+
+      expect(editor.getValue()).toBe('draft');
+    });
+
+    it('recovers the typed text when undoing a load that replaced it', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+
+      const { container, rerender } = await renderEditor();
+      const editor = codeMirror(container);
+
+      editor.replaceSelection('typed');
+
+      // The history groups the changes made within 500 ms of each other.
+      vi.advanceTimersByTime(1000);
+
+      await rerender({ value: 'draft' });
+
+      expect(editor.getValue()).toBe('draft');
+
+      press(container, { key: 'z', ctrlKey: true });
+
+      expect(editor.getValue()).toBe('typed');
+
+      vi.useRealTimers();
+    });
+
     it('indents on Tab and unindents on Shift+Tab', async () => {
       const { container } = await renderEditor({ value: 'one' });
       const editor = codeMirror(container);
@@ -281,13 +325,17 @@ async function renderEditor(props) {
 
   document.body.appendChild(container);
 
-  await act(() => {
-    root.render(
-      <ThemeProvider>
-        <MarkdownEditor value="" onChange={() => {}} {...props} />
-      </ThemeProvider>,
-    );
-  });
+  function rerender(nextProps) {
+    return act(() => {
+      root.render(
+        <ThemeProvider>
+          <MarkdownEditor value="" onChange={() => {}} {...nextProps} />
+        </ThemeProvider>,
+      );
+    });
+  }
 
-  return { container, unmount: () => act(() => root.unmount()) };
+  await rerender(props);
+
+  return { container, rerender, unmount: () => act(() => root.unmount()) };
 }
