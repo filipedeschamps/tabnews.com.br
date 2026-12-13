@@ -9,7 +9,9 @@ Copy of the build of [`bytemd@1.22.0`](https://github.com/bytedance/bytemd/tree/
 
 It lives here because a patch applied by the package manager would only reach this repository, not the projects that install `@tabnews/ui`.
 
-`codemirror6.mjs` is not part of bytemd. It is our adapter, which exposes over CodeMirror 6 the part of the CodeMirror 5 API that bytemd and its plugins use.
+`codemirror6.mjs` is not part of bytemd. It is our adapter, which exposes over CodeMirror 6 the part of the CodeMirror 5 API that bytemd and our plugins use.
+
+The toolbar actions of `gfm.js`, `math.js` and `mermaid-actions.js`, in `../plugins/`, came from the `@bytemd/plugin-*` packages of the same version, under the same license.
 
 The changes to `index.mjs` are:
 

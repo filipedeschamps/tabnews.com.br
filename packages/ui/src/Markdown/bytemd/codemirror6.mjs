@@ -1,6 +1,6 @@
 // bytemd@1.22.0 was written for CodeMirror 5. This module creates a CodeMirror 6 editor and exposes it
-// through the part of the CodeMirror 5 API that bytemd and the `@bytemd/*` plugins use, so that the
-// rest of bytemd works unchanged.
+// through the part of the CodeMirror 5 API that bytemd and our plugins use, so that the rest of
+// bytemd works unchanged.
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';

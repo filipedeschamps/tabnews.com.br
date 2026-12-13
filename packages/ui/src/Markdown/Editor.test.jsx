@@ -6,9 +6,15 @@ import { createRoot } from 'react-dom/client';
 import classes from './Markdown.module.css';
 import { MarkdownEditor } from './MarkdownEditor';
 
-// The icons of the toolbar, in the order bytemd builds them: a dropdown on the left, and the table
-// of contents, write-only and preview-only ones on the right.
+// The icons of the toolbar, in the order bytemd builds them: on the left, the eleven of bytemd, of which
+// the first is a dropdown, and then the ones of our plugins; on the right, the table of contents,
+// write-only and preview-only ones.
 const headingIcon = '.bytemd-toolbar-left [bytemd-tippy-path="0"]';
+const strikethroughIcon = '.bytemd-toolbar-left [bytemd-tippy-path="11"]';
+const taskIcon = '.bytemd-toolbar-left [bytemd-tippy-path="12"]';
+const tableIcon = '.bytemd-toolbar-left [bytemd-tippy-path="13"]';
+const mathIcon = '.bytemd-toolbar-left [bytemd-tippy-path="14"]';
+const mermaidIcon = '.bytemd-toolbar-left [bytemd-tippy-path="15"]';
 const tableOfContentsIcon = '.bytemd-toolbar-right [bytemd-tippy-path="1"]';
 const writeOnlyIcon = '.bytemd-toolbar-right [bytemd-tippy-path="2"]';
 const previewOnlyIcon = '.bytemd-toolbar-right [bytemd-tippy-path="3"]';
@@ -166,6 +172,68 @@ describe('ui', () => {
       expect(selectedText(editor)).toBe('one two');
     });
 
+    it('strikes the selection through', async () => {
+      const { container } = await renderEditor({ value: 'one two' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 0, ch: 4 }, { line: 0, ch: 7 });
+      await click(container, strikethroughIcon);
+
+      expect(editor.getValue()).toBe('one ~~two~~');
+      expect(selectedText(editor)).toBe('two');
+    });
+
+    it('turns every selected line into a task', async () => {
+      const { container } = await renderEditor({ value: 'one\ntwo\nthree' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 0, ch: 1 }, { line: 1, ch: 1 });
+      await click(container, taskIcon);
+
+      expect(editor.getValue()).toBe('- [ ] one\n- [ ] two\nthree');
+    });
+
+    it('inserts a table, and selects its heading', async () => {
+      const { container } = await renderEditor({ value: 'one\n' });
+      const editor = codeMirror(container);
+
+      await click(container, tableIcon);
+
+      expect(editor.getValue()).toBe('one\n\n| Cabeçalho da tabela |  |\n| --- | --- |\n|  |  |\n');
+      expect(selectedText(editor)).toBe('Cabeçalho da tabela');
+    });
+
+    it('turns the selection into an inline formula', async () => {
+      const { container } = await renderEditor({ value: 'one x^2' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 0, ch: 4 }, { line: 0, ch: 7 });
+      await clickDropdownItem(container, mathIcon, 'Fórmula em linha');
+
+      expect(editor.getValue()).toBe('one $x^2$');
+      expect(selectedText(editor)).toBe('x^2');
+    });
+
+    it('inserts a block formula, and selects its content', async () => {
+      const { container } = await renderEditor({ value: 'one\n' });
+      const editor = codeMirror(container);
+
+      await clickDropdownItem(container, mathIcon, 'Bloco de Fórmula');
+
+      expect(editor.getValue()).toBe('one\n\n$$\n\\TeX\n$$');
+      expect(selectedText(editor)).toBe('\\TeX');
+    });
+
+    it('inserts a mermaid diagram, and selects its source', async () => {
+      const { container } = await renderEditor({ value: 'one\n' });
+      const editor = codeMirror(container);
+
+      await clickDropdownItem(container, mermaidIcon, 'Fluxograma');
+
+      expect(editor.getValue()).toBe('one\n\n```mermaid\ngraph TD\nStart --> Stop\n```');
+      expect(selectedText(editor)).toBe('graph TD\nStart --> Stop');
+    });
+
     it('continues a list on Enter', async () => {
       const { container } = await renderEditor({ value: '- one' });
       const editor = codeMirror(container);
@@ -320,6 +388,14 @@ function click(container, selector) {
 
 function hover(container, selector) {
   return userEvent.setup().hover(container.querySelector(selector));
+}
+
+async function clickDropdownItem(container, selector, title) {
+  await hover(container, selector);
+
+  const items = [...container.querySelectorAll('.bytemd-dropdown-item')];
+
+  await userEvent.setup().click(items.find(({ textContent }) => textContent.trim() === title));
 }
 
 async function renderEditor(props) {

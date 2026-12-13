@@ -1,22 +1,19 @@
-import breaksPlugin from '@bytemd/plugin-breaks';
-import gemojiPlugin from '@bytemd/plugin-gemoji';
-import gfmPlugin from '@bytemd/plugin-gfm';
-import gfmLocale from '@bytemd/plugin-gfm/locales/pt_BR.json';
-import highlightSsrPlugin from '@bytemd/plugin-highlight-ssr';
-import mathPlugin from '@bytemd/plugin-math';
-import mathLocale from '@bytemd/plugin-math/locales/pt_BR.json';
-import mermaidLocale from '@bytemd/plugin-mermaid/locales/pt_BR.json';
 import { useTheme } from '@primer/react';
 import { useMemo } from 'react';
 
 import {
   anchorHeadersPlugin,
+  breaksPlugin,
   copyAnchorLinkPlugin,
   copyCodeToClipboardPlugin,
   externalLinksPlugin,
+  gemojiPlugin,
+  gfmPlugin,
+  highlightPlugin,
   katexMathPlugin,
   katexRawGuardPlugin,
   katexStylesheetPlugin,
+  mathPlugin,
   mermaidPlugin,
   removeDuplicateClobberPrefix,
   strictInlineMathPlugin,
@@ -51,12 +48,9 @@ const mermaidLightPieColors = Object.fromEntries(
 );
 
 const bytemdPluginBaseList = [
-  gfmPlugin({ locale: gfmLocale }),
-  highlightSsrPlugin(),
-  mathPlugin({
-    locale: mathLocale,
-    katexOptions,
-  }),
+  gfmPlugin(),
+  highlightPlugin(),
+  mathPlugin({ katexOptions }),
   strictInlineMathPlugin(),
   breaksPlugin(),
   gemojiPlugin(),
@@ -81,7 +75,6 @@ export function usePlugins({
         ? [katexStylesheetPlugin({ href: katexStylesheetHref }), katexMathPlugin({ katexOptions })]
         : []),
       mermaidPlugin({
-        locale: mermaidLocale,
         theme: isDarkTheme ? 'dark' : 'default',
         themeVariables: isDarkTheme ? {} : mermaidLightPieColors,
       }),

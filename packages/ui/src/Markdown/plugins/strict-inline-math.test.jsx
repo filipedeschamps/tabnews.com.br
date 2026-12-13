@@ -1,9 +1,9 @@
-import mathPlugin from '@bytemd/plugin-math';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { MarkdownViewer } from '../MarkdownViewer';
 import { usePlugins } from '../pipeline';
 import { getProcessor } from '../processor';
+import { mathPlugin } from './math';
 import { strictInlineMathPlugin } from './strict-inline-math';
 
 const falsePositives = {
@@ -106,7 +106,7 @@ describe('ui', () => {
       expect(countFormulas(html)).toBe(1);
     });
 
-    it('runs after `@bytemd/plugin-math`, whose construct it hardens', () => {
+    it('runs after `mathPlugin`, whose construct it hardens', () => {
       const value = 'entre R$ 3 e R$ 5';
 
       expect(process(value, getPlugins())).not.toContain('math');

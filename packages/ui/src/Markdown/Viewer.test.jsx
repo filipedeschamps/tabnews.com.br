@@ -38,7 +38,7 @@ function mockMermaidPlugin() {
 describe('ui', () => {
   describe('Viewer', () => {
     beforeAll(() => {
-      // `@bytemd/plugin-math` reads the formula from `innerText`, which jsdom does not implement.
+      // `mathPlugin` reads the formula from `innerText`, which jsdom does not implement.
       Object.defineProperty(HTMLElement.prototype, 'innerText', {
         configurable: true,
         get() {
@@ -130,7 +130,7 @@ describe('ui', () => {
 
       expect(container.querySelector('.bytemd-mermaid')).not.toBeNull();
       expect(diagramRuns).toStrictEqual(['default', 'default']);
-      // Nothing comes from the server here, so `@bytemd/plugin-math` renders the math on the client.
+      // Nothing comes from the server here, so `mathPlugin` renders the math on the client.
       expect(container.querySelector('.katex')).not.toBeNull();
     });
 
@@ -184,7 +184,7 @@ describe('ui', () => {
         });
 
         expect(container.querySelector('.bytemd-mermaid').textContent).toBe(`diagram-${theme}`);
-        // `@bytemd/plugin-math` renders the math here, and it has to survive the same way.
+        // `mathPlugin` renders the math here, and it has to survive the same way.
         expect(container.querySelector('.katex')).not.toBeNull();
         expect(visibleText(container)).not.toContain('x^2');
       }

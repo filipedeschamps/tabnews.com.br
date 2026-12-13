@@ -17,7 +17,7 @@ const PADDED = /^[^\S\r\n]|[^\S\r\n]$/;
  * The other rule of Pandoc, that the closing `$` cannot be followed by a digit, only adds false
  * negatives here: it rejects "$n$1" and "2$\times$3" without catching a single price these two miss.
  *
- * Has to run after `@bytemd/plugin-math`, since it hardens the construct that plugin registers.
+ * Has to run after `mathPlugin`, since it hardens the construct that plugin registers.
  * @returns {import('bytemd').BytemdPlugin}
  */
 export function strictInlineMathPlugin() {
