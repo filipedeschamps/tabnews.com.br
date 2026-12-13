@@ -3,7 +3,6 @@ import { userEvent } from '@testing-library/user-event';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import classes from './Markdown.module.css';
 import { MarkdownEditor } from './MarkdownEditor';
 
 // The icons of the toolbar, in the order bytemd builds them: on the left, the eleven of bytemd, of which
@@ -28,12 +27,12 @@ const blockInsertionCases = [
 
 describe('ui', () => {
   describe('MarkdownEditor', () => {
-    it('starts write-only, without bytemd having been asked for a tab', async () => {
+    it('starts write-only', async () => {
       const { container } = await renderEditor();
 
-      expect(editorWrapper(container)).toHaveClass('is-write-only');
-      expect(container.querySelector('.bytemd-toolbar-icon-active')).toBeNull();
-      expect(container.querySelector('.bytemd-editor').style.width).toBe('50%');
+      expect(container.querySelector(writeOnlyIcon)).toHaveClass('bytemd-toolbar-icon-active');
+      expect(container.querySelector('.bytemd-editor').style.width).toBe('calc(100% - 0px)');
+      expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
     });
 
     it('does not take the focus away from the page when it mounts', async () => {
@@ -42,33 +41,44 @@ describe('ui', () => {
       expect(container.contains(document.activeElement)).toBe(false);
     });
 
-    it('keeps the panes to itself when the table of contents opens', async () => {
+    it('stays write-only when the table of contents opens', async () => {
       const { container } = await renderEditor();
 
       await click(container, tableOfContentsIcon);
 
-      expect(editorWrapper(container)).toHaveClass('is-write-only');
-      expect(container.querySelector('.bytemd-editor').style.width).toBe('calc(50% - 140px)');
+      expect(container.querySelector('.bytemd-editor').style.width).toBe('calc(100% - 280px)');
+      expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
     });
 
-    it('gives the panes back to bytemd once the reader asks for the preview', async () => {
+    it('stays write-only when the page renders it again', async () => {
+      const { container, rerender } = await renderEditor();
+
+      await rerender({ value: 'draft' });
+
+      expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
+    });
+
+    it('shows only the preview once the reader asks for it', async () => {
       const { container } = await renderEditor();
 
       await click(container, previewOnlyIcon);
 
-      expect(editorWrapper(container)).not.toHaveClass('is-write-only');
       expect(container.querySelector('.bytemd-editor').style.display).toBe('none');
+      expect(container.querySelector('.bytemd-preview').style.width).toBe('calc(100% - 0px)');
     });
 
-    it('gives the panes back to bytemd once the reader asks for the write-only pane', async () => {
+    it('shows both panes once the reader leaves the write-only one, and focuses the editor on the way back', async () => {
       const { container } = await renderEditor();
 
       await click(container, writeOnlyIcon);
 
-      expect(editorWrapper(container)).not.toHaveClass('is-write-only');
+      expect(container.querySelector('.bytemd-editor').style.width).toBe('50%');
+      expect(container.querySelector('.bytemd-preview').style.width).toBe('50%');
+      expect(container.contains(document.activeElement)).toBe(false);
+
+      await click(container, writeOnlyIcon);
+
       expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
-      // bytemd focuses the editor whenever the write tab becomes active, which is why the mode is
-      // not asked for on mount.
       expect(container.contains(document.activeElement)).toBe(true);
     });
 
@@ -78,10 +88,10 @@ describe('ui', () => {
       expect(container.contains(document.activeElement)).toBe(true);
     });
 
-    it('leaves the layout to bytemd outside the split mode, which opens in a single pane', async () => {
+    it('opens in a single pane outside the split mode too', async () => {
       const { container } = await renderEditor({ mode: 'tab' });
 
-      expect(editorWrapper(container)).not.toHaveClass('is-write-only');
+      expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
     });
 
     it('survives the throttled scroll sync of bytemd when it is unmounted right after a scroll', async () => {
@@ -389,10 +399,6 @@ function press(container, init) {
   container.querySelector('.cm-content').dispatchEvent(event);
 
   return event;
-}
-
-function editorWrapper(container) {
-  return container.querySelector(`.${classes.Editor}`);
 }
 
 function scroll(container) {

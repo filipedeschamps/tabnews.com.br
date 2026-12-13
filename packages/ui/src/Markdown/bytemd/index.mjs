@@ -3347,7 +3347,7 @@ function instance($$self, $$props, $$invalidate) {
     2048) {
       ((_) => {
         if (split)
-          $$invalidate(8, activeTab = false);
+          $$invalidate(8, activeTab = "write");
       })();
     }
     if ($$self.$$.dirty[0] & /*split, activeTab, sidebar*/
