@@ -176,6 +176,24 @@ describe('ui', () => {
       expect(editor.getValue()).toBe('- one\n- ');
     });
 
+    it.each([
+      ['Ctrl+Enter', { ctrlKey: true }],
+      ['Cmd+Enter', { metaKey: true }],
+    ])('keeps the text unchanged on %s, and lets the page handle the event', async (_, modifier) => {
+      const onKeyDown = vi.fn();
+      const { container } = await renderEditor({ value: 'one', onKeyDown });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 0, ch: 3 }, { line: 0, ch: 3 });
+
+      const event = press(container, { key: 'Enter', ...modifier });
+
+      expect(editor.getValue()).toBe('one');
+      // Otherwise the browser could still insert a line break by itself.
+      expect(event.defaultPrevented).toBe(true);
+      expect(onKeyDown).toHaveBeenCalledExactlyOnceWith(event);
+    });
+
     it('indents on Tab and unindents on Shift+Tab', async () => {
       const { container } = await renderEditor({ value: 'one' });
       const editor = codeMirror(container);
@@ -234,9 +252,11 @@ function selectedText(editor) {
 }
 
 function press(container, init) {
-  container
-    .querySelector('.cm-content')
-    .dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+
+  container.querySelector('.cm-content').dispatchEvent(event);
+
+  return event;
 }
 
 function editorWrapper(container) {

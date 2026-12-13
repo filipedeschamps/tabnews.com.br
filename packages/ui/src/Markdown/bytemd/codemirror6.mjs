@@ -22,6 +22,10 @@ const highlightStyle = HighlightStyle.define([
   { tag: tags.contentSeparator, color: 'var(--color-prettylights-syntax-sublimelinter-gutter-mark)' },
 ]);
 
+// `defaultKeymap` inserts a blank line on `Mod-Enter`, which the forms use to submit. Both keys are here
+// because the forms accept either of them on any system, while `Mod` is only one of the two.
+const submitKeymap = ['Ctrl-Enter', 'Meta-Enter'].map((key) => ({ key, run: () => true }));
+
 const theme = EditorView.theme({
   '&': {
     height: '100%',
@@ -103,7 +107,7 @@ function createEditor(element, options) {
         markdown({ base: markdownLanguage, pasteURLAsLink: false }),
         syntaxHighlighting(highlightStyle),
         keyMapCompartment.of(buildKeyMaps()),
-        keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
+        keymap.of([...submitKeymap, indentWithTab, ...defaultKeymap, ...historyKeymap]),
         EditorView.contentAttributes.of(contentAttributes),
         options.placeholder ? placeholderExtension(options.placeholder) : [],
         EditorView.updateListener.of((update) => {
