@@ -48,7 +48,8 @@ const theme = EditorView.theme({
     width: '100%',
     margin: '0 auto',
     padding: '16px 0',
-    caretColor: 'var(--codeMirror-cursor-fgColor)',
+    // CodeMirror sets black or white. This is the color of the system on iOS, and the one of the text elsewhere.
+    caretColor: 'auto',
   },
   '.cm-line': {
     padding: '0 4%',

@@ -68,7 +68,6 @@
 
 .bytemd-body {
   background-color: var(--bgColor-default);
-  caret-color: var(--codeMirror-cursor-fgColor);
   min-height: 150px;
   overflow: auto;
   resize: vertical;
