@@ -66,7 +66,7 @@ function toCodeMirror6Key(name) {
 }
 
 function createEditor(element, options) {
-  const listeners = { change: [], scroll: [], drop: [], paste: [] };
+  const listeners = { change: [], scroll: [] };
   const extraKeyMaps = [];
   const keyMapCompartment = new Compartment();
 
@@ -76,8 +76,8 @@ function createEditor(element, options) {
   if (options.autocorrect) contentAttributes.autocorrect = 'on';
   if (options.autocapitalize) contentAttributes.autocapitalize = options.autocapitalize;
 
-  function emit(type, ...args) {
-    listeners[type].forEach((listener) => listener(adapter, ...args));
+  function emit(type) {
+    listeners[type].forEach((listener) => listener(adapter));
   }
 
   function buildKeyMaps() {
@@ -114,10 +114,6 @@ function createEditor(element, options) {
         options.placeholder ? placeholderExtension(options.placeholder) : [],
         EditorView.updateListener.of((update) => {
           if (update.docChanged) emit('change');
-        }),
-        EditorView.domEventHandlers({
-          paste: (event) => emit('paste', event),
-          drop: (event) => emit('drop', event),
         }),
         theme,
       ],

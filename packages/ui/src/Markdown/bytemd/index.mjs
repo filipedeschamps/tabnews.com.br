@@ -1,7 +1,5 @@
 /* eslint-disable */
 import { createCodeMirror } from "./codemirror6.mjs";
-import selectFiles from "select-files";
-import wordCount from "word-count";
 import { visit } from "unist-util-visit";
 import { delegate } from "tippy.js";
 import { defaultSchema } from "hast-util-sanitize";
@@ -545,13 +543,7 @@ function createEditorUtils(codemirror, editor) {
       }
       editor.replaceRange("\n" + content, codemirror.Pos(emptyLine));
       return codemirror.Pos(emptyLine + 1, 0);
-    },
-    /**
-     * Triggers a virtual file input and let user select files
-     *
-     * https://www.npmjs.com/package/select-files
-     */
-    selectFiles
+    }
   };
 }
 function findStartIndex(num, nums) {
@@ -570,18 +562,7 @@ const getShortcutWithPrefix = (key, shift = false) => {
   const CmdPrefix = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "Cmd-" : "Ctrl-";
   return shiftPrefix + CmdPrefix + key;
 };
-async function handleImageUpload({ editor, appendBlock, codemirror }, uploadImages, files) {
-  const imgs = await uploadImages(files);
-  const pos = appendBlock(
-    imgs.map(({ url, alt, title }, i) => {
-      alt = alt != null ? alt : files[i].name;
-      return `![${alt}](${url}${title ? ` "${title}"` : ""})`;
-    }).join("\n\n")
-  );
-  editor.setSelection(pos, codemirror.Pos(pos.line + imgs.length * 2 - 2));
-  editor.focus();
-}
-function getBuiltinActions(locale, plugins, uploadImages) {
+function getBuiltinActions(locale, plugins) {
   const leftActions = [
     {
       icon: icons.H,
@@ -671,20 +652,7 @@ function getBuiltinActions(locale, plugins, uploadImages) {
     {
       title: locale.image,
       icon: icons.Pic,
-      cheatsheet: `![${locale.imageAlt}](url "${locale.imageTitle}")`,
-      handler: uploadImages ? {
-        type: "action",
-        shortcut: getShortcutWithPrefix("I", true),
-        async click(ctx) {
-          const fileList = await selectFiles({
-            accept: "image/*",
-            multiple: true
-          });
-          if (fileList == null ? void 0 : fileList.length) {
-            await handleImageUpload(ctx, uploadImages, Array.from(fileList));
-          }
-        }
-      } : void 0
+      cheatsheet: `![${locale.imageAlt}](url "${locale.imageTitle}")`
     },
     {
       title: locale.code,
@@ -1247,15 +1215,6 @@ function create_if_block$2(ctx) {
 function create_fragment$4(ctx) {
   let div2;
   let div0;
-  let span0;
-  let t0_value = (
-    /*locale*/
-    ctx[2].words + ""
-  );
-  let t0;
-  let t1;
-  let strong0;
-  let t2;
   let span1;
   let t3_value = (
     /*locale*/
@@ -1286,14 +1245,6 @@ function create_fragment$4(ctx) {
     c() {
       div2 = element("div");
       div0 = element("div");
-      span0 = element("span");
-      t0 = text(t0_value);
-      t1 = text(": ");
-      strong0 = element("strong");
-      t2 = text(
-        /*words*/
-        ctx[5]
-      );
       span1 = element("span");
       t3 = text(t3_value);
       t4 = text(": ");
@@ -1316,11 +1267,6 @@ function create_fragment$4(ctx) {
     m(target, anchor) {
       insert(target, div2, anchor);
       append(div2, div0);
-      append(div0, span0);
-      append(span0, t0);
-      append(span0, t1);
-      append(span0, strong0);
-      append(strong0, t2);
       append(div0, span1);
       append(span1, t3);
       append(span1, t4);
@@ -1350,17 +1296,6 @@ function create_fragment$4(ctx) {
       }
     },
     p(ctx2, [dirty]) {
-      if (dirty & /*locale*/
-      4 && t0_value !== (t0_value = /*locale*/
-      ctx2[2].words + ""))
-        set_data(t0, t0_value);
-      if (dirty & /*words*/
-      32)
-        set_data(
-          t2,
-          /*words*/
-          ctx2[5]
-        );
       if (dirty & /*locale*/
       4 && t3_value !== (t3_value = /*locale*/
       ctx2[2].lines + ""))
@@ -1422,7 +1357,6 @@ function create_fragment$4(ctx) {
   };
 }
 function instance$4($$self, $$props, $$invalidate) {
-  let words2;
   let lines2;
   let { showSync } = $$props;
   let { value } = $$props;
@@ -1448,10 +1382,6 @@ function instance$4($$self, $$props, $$invalidate) {
   $$self.$$.update = () => {
     if ($$self.$$.dirty & /*value*/
     128) {
-      $$invalidate(5, words2 = wordCount(value));
-    }
-    if ($$self.$$.dirty & /*value*/
-    128) {
       $$invalidate(4, lines2 = value.split("\n").length);
     }
   };
@@ -1461,7 +1391,7 @@ function instance$4($$self, $$props, $$invalidate) {
     locale,
     islimited,
     lines2,
-    words2,
+    void 0,
     dispatch,
     value,
     change_handler,
@@ -3151,7 +3081,6 @@ function instance($$self, $$props, $$invalidate) {
   let { placeholder = void 0 } = $$props;
   let { editorConfig = void 0 } = $$props;
   let { locale = void 0 } = $$props;
-  let { uploadImages = void 0 } = $$props;
   let { overridePreview = void 0 } = $$props;
   let { maxLength = Infinity } = $$props;
   const dispatch = createEventDispatcher();
@@ -3292,27 +3221,6 @@ function instance($$self, $$props, $$invalidate) {
     };
     editor.on("scroll", editorScrollHandler);
     previewEl.addEventListener("scroll", previewScrollHandler, { passive: true });
-    const handleImages = async (e, itemList) => {
-      if (!uploadImages)
-        return;
-      const files = Array.from(itemList != null ? itemList : []).map((item) => {
-        if (item.type.startsWith("image/")) {
-          return item.getAsFile();
-        }
-      }).filter((f) => f != null);
-      if (files.length) {
-        e.preventDefault();
-        await handleImageUpload(context, uploadImages, files);
-      }
-    };
-    editor.on("drop", async (_, e) => {
-      var _a;
-      handleImages(e, (_a = e.dataTransfer) == null ? void 0 : _a.items);
-    });
-    editor.on("paste", async (_, e) => {
-      var _a;
-      handleImages(e, (_a = e.clipboardData) == null ? void 0 : _a.items);
-    });
     new ResizeObserver((entries) => {
       $$invalidate(29, containerWidth = entries[0].contentRect.width);
     }).observe(root, {
@@ -3417,8 +3325,6 @@ function instance($$self, $$props, $$invalidate) {
       $$invalidate(26, editorConfig = $$props2.editorConfig);
     if ("locale" in $$props2)
       $$invalidate(27, locale = $$props2.locale);
-    if ("uploadImages" in $$props2)
-      $$invalidate(28, uploadImages = $$props2.uploadImages);
     if ("overridePreview" in $$props2)
       $$invalidate(4, overridePreview = $$props2.overridePreview);
     if ("maxLength" in $$props2)
@@ -3429,9 +3335,9 @@ function instance($$self, $$props, $$invalidate) {
     134217728) {
       $$invalidate(12, mergedLocale = { ...en, ...locale });
     }
-    if ($$self.$$.dirty[0] & /*mergedLocale, plugins, uploadImages*/
-    268439554) {
-      $$invalidate(21, actions = getBuiltinActions(mergedLocale, plugins, uploadImages));
+    if ($$self.$$.dirty[0] & /*mergedLocale, plugins*/
+    4098) {
+      $$invalidate(21, actions = getBuiltinActions(mergedLocale, plugins));
     }
     if ($$self.$$.dirty[0] & /*mode, containerWidth*/
     545259520) {
@@ -3530,7 +3436,7 @@ function instance($$self, $$props, $$invalidate) {
     placeholder,
     editorConfig,
     locale,
-    uploadImages,
+    void 0,
     containerWidth,
     codemirror,
     key_handler,
@@ -3566,7 +3472,6 @@ class Editor extends SvelteComponent {
         placeholder: 25,
         editorConfig: 26,
         locale: 27,
-        uploadImages: 28,
         overridePreview: 4,
         maxLength: 5
       },

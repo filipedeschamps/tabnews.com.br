@@ -51,11 +51,9 @@
     "rehype-stringify": "^9.0.3",
     "remark-parse": "^10.0.1",
     "remark-rehype": "^10.1.0",
-    "select-files": "^1.0.1",
     "tippy.js": "^6.3.7",
     "unified": "^10.1.2",
-    "unist-util-visit": "^4.1.2",
-    "word-count": "^0.2.2"
+    "unist-util-visit": "^4.1.2"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "7.0.1",

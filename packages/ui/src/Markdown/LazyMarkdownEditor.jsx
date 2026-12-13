@@ -11,7 +11,7 @@ function Loading() {
   return <EditorSkeleton height={useContext(InitialHeightContext)} />;
 }
 
-// The editor brings CodeMirror, the toolbar of bytemd and tippy, about 90 kB compressed, so it is
+// The editor brings CodeMirror, the toolbar of bytemd and tippy, about 200 kB compressed, so it is
 // only downloaded where it is rendered. A page that renders it on the server, such as one that opens
 // with the editor, already gets its chunk in the HTML; elsewhere, such as a reply box opened by a
 // click, a skeleton holds its place until the chunk arrives.

@@ -16,6 +16,10 @@ The changes to `index.mjs` are:
 - the `eslint-disable` at the top;
 - `createCodeMirror` comes from `codemirror6.mjs` instead of `codemirror-ssr`;
 - the `Tab` and `Shift-Tab` key map is gone, since the adapter already binds both keys;
-- the editor is destroyed along with the component, because CodeMirror 6 listens to the window and the document.
+- the editor is destroyed along with the component, because CodeMirror 6 listens to the window and the document;
+- the image upload is gone, along with the `uploadImages` prop and `select-files`: no project passes the prop. The "Image" button only shows the syntax in the help, as it already did without the prop;
+- the word count of the status bar is gone, along with `word-count`: `editor.css` hides the bar, but the words were counted on every change.
+
+The `void 0` in the arrays returned by `instance` and `instance$4` hold the place of what was removed, because the compiled Svelte code refers to the others by index.
 
 Prettier ignores `index.mjs` too, so that it can be compared with the original.
