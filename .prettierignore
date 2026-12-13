@@ -1,3 +1,4 @@
 public/museu
 public/katex
 packages/ui/src/Markdown/bytemd/index.mjs
+packages/ui/src/Markdown/bytemd/lang-markdown.mjs

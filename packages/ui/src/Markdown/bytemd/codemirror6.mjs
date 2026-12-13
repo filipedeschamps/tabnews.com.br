@@ -2,11 +2,13 @@
 // through the part of the CodeMirror 5 API that bytemd and our plugins use, so that the rest of
 // bytemd works unchanged.
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
-import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorSelection, EditorState, Prec, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder as placeholderExtension } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
+
+import { closeTags } from './close-tags.mjs';
+import { markdownKeymap, markdownLanguage } from './lang-markdown.mjs';
 
 // Where a piece of text has more than one tag, the last rule wins.
 const highlightStyle = HighlightStyle.define([
@@ -106,7 +108,9 @@ function createEditor(element, options) {
         EditorView.lineWrapping,
         EditorState.tabSize.of(options.tabSize),
         indentUnit.of(' '.repeat(options.indentUnit)),
-        markdown({ base: markdownLanguage, pasteURLAsLink: false }),
+        markdownLanguage,
+        closeTags,
+        Prec.high(keymap.of(markdownKeymap)),
         syntaxHighlighting(highlightStyle),
         keyMapCompartment.of(buildKeyMaps()),
         keymap.of([...submitKeymap, indentWithTab, ...defaultKeymap, ...historyKeymap]),

@@ -271,6 +271,16 @@ describe('ui', () => {
       expect(editor.getValue()).toBe('- one\n- ');
     });
 
+    it('removes the mark of the list on Backspace', async () => {
+      const { container } = await renderEditor({ value: '- one\n- ' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 1, ch: 2 }, { line: 1, ch: 2 });
+      press(container, { key: 'Backspace' });
+
+      expect(editor.getValue()).toBe('- one\n  ');
+    });
+
     it.each([
       ['Ctrl+Enter', { ctrlKey: true }],
       ['Cmd+Enter', { metaKey: true }],
