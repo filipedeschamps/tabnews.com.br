@@ -17,6 +17,7 @@ The changes to `index.mjs` are:
 
 - the `eslint-disable` at the top;
 - `createCodeMirror` comes from `codemirror6.mjs` instead of `codemirror-ssr`;
+- `debounce` and `throttle` come from `timers.mjs` instead of `lodash-es`, and `defaultSchema` from `rehype-sanitize` instead of `hast-util-sanitize`;
 - the `Tab` and `Shift-Tab` key map is gone, since the adapter already binds both keys;
 - the editor is destroyed along with the component, because CodeMirror 6 listens to the window and the document;
 - the image upload is gone, along with the `uploadImages` prop and `select-files`: no project passes the prop. The "Image" button only shows the syntax in the help, as it already did without the prop;

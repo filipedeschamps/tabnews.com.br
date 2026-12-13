@@ -2,14 +2,13 @@
 import { createCodeMirror } from "./codemirror6.mjs";
 import { visit } from "unist-util-visit";
 import { delegate } from "tippy.js";
-import { defaultSchema } from "hast-util-sanitize";
 import rehypeRaw from "rehype-raw";
-import rehypeSanitize from "rehype-sanitize";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import rehypeStringify from "rehype-stringify";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
-import { debounce, throttle } from "lodash-es";
+import { debounce, throttle } from "./timers.mjs";
 const index = "";
 function noop() {
 }
