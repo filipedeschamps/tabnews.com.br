@@ -105,6 +105,7 @@ describe('Controller', () => {
           'x-vercel-proxy-signature': 'omit',
           'x-vercel-sc-headers': 'omit',
           'x-vercel-oidc-token': 'omit',
+          'x-origin-auth': 'omit',
           'other-header': 'test',
         },
         body: {

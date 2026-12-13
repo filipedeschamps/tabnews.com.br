@@ -132,6 +132,7 @@ const headerToOmit = [
   'x-vercel-proxy-signature',
   'x-vercel-sc-headers',
   'x-vercel-oidc-token',
+  'x-origin-auth',
 ];
 
 function clearHeaders(headers) {
