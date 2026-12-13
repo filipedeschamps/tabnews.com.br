@@ -10,6 +10,7 @@ import { MarkdownEditor } from './MarkdownEditor';
 // the first is a dropdown, and then the ones of our plugins; on the right, the table of contents,
 // write-only and preview-only ones.
 const headingIcon = '.bytemd-toolbar-left [bytemd-tippy-path="0"]';
+const codeBlockIcon = '.bytemd-toolbar-left [bytemd-tippy-path="7"]';
 const strikethroughIcon = '.bytemd-toolbar-left [bytemd-tippy-path="11"]';
 const taskIcon = '.bytemd-toolbar-left [bytemd-tippy-path="12"]';
 const tableIcon = '.bytemd-toolbar-left [bytemd-tippy-path="13"]';
@@ -18,6 +19,12 @@ const mermaidIcon = '.bytemd-toolbar-left [bytemd-tippy-path="15"]';
 const tableOfContentsIcon = '.bytemd-toolbar-right [bytemd-tippy-path="1"]';
 const writeOnlyIcon = '.bytemd-toolbar-right [bytemd-tippy-path="2"]';
 const previewOnlyIcon = '.bytemd-toolbar-right [bytemd-tippy-path="3"]';
+
+// bytemd inserts a block after the first empty line from the cursor on, and adds one to the end when there is none.
+const blockInsertionCases = [
+  ['after an empty line', 'one\n'],
+  ['without an empty line', 'one'],
+];
 
 describe('ui', () => {
   describe('MarkdownEditor', () => {
@@ -193,8 +200,8 @@ describe('ui', () => {
       expect(editor.getValue()).toBe('- [ ] one\n- [ ] two\nthree');
     });
 
-    it('inserts a table, and selects its heading', async () => {
-      const { container } = await renderEditor({ value: 'one\n' });
+    it.each(blockInsertionCases)('inserts a table %s, and selects its heading', async (_, value) => {
+      const { container } = await renderEditor({ value });
       const editor = codeMirror(container);
 
       await click(container, tableIcon);
@@ -214,8 +221,8 @@ describe('ui', () => {
       expect(selectedText(editor)).toBe('x^2');
     });
 
-    it('inserts a block formula, and selects its content', async () => {
-      const { container } = await renderEditor({ value: 'one\n' });
+    it.each(blockInsertionCases)('inserts a block formula %s, and selects its content', async (_, value) => {
+      const { container } = await renderEditor({ value });
       const editor = codeMirror(container);
 
       await clickDropdownItem(container, mathIcon, 'Bloco de Fórmula');
@@ -224,14 +231,24 @@ describe('ui', () => {
       expect(selectedText(editor)).toBe('\\TeX');
     });
 
-    it('inserts a mermaid diagram, and selects its source', async () => {
-      const { container } = await renderEditor({ value: 'one\n' });
+    it.each(blockInsertionCases)('inserts a mermaid diagram %s, and selects its source', async (_, value) => {
+      const { container } = await renderEditor({ value });
       const editor = codeMirror(container);
 
       await clickDropdownItem(container, mermaidIcon, 'Fluxograma');
 
       expect(editor.getValue()).toBe('one\n\n```mermaid\ngraph TD\nStart --> Stop\n```');
       expect(selectedText(editor)).toBe('graph TD\nStart --> Stop');
+    });
+
+    it.each(blockInsertionCases)('inserts a code block %s, and selects its language', async (_, value) => {
+      const { container } = await renderEditor({ value });
+      const editor = codeMirror(container);
+
+      await click(container, codeBlockIcon);
+
+      expect(editor.getValue()).toBe('one\n\n```js\n```');
+      expect(selectedText(editor)).toBe('js');
     });
 
     it('continues a list on Enter', async () => {

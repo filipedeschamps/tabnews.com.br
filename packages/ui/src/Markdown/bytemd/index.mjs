@@ -539,7 +539,7 @@ function createEditorUtils(codemirror, editor) {
       }
       if (emptyLine === -1) {
         editor.replaceRange("\n", codemirror.Pos(editor.lineCount()));
-        emptyLine = editor.lineCount();
+        emptyLine = editor.lineCount() - 1;
       }
       editor.replaceRange("\n" + content, codemirror.Pos(emptyLine));
       return codemirror.Pos(emptyLine + 1, 0);

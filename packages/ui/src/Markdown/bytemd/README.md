@@ -20,7 +20,8 @@ The changes to `index.mjs` are:
 - the `Tab` and `Shift-Tab` key map is gone, since the adapter already binds both keys;
 - the editor is destroyed along with the component, because CodeMirror 6 listens to the window and the document;
 - the image upload is gone, along with the `uploadImages` prop and `select-files`: no project passes the prop. The "Image" button only shows the syntax in the help, as it already did without the prop;
-- the word count of the status bar is gone, along with `word-count`: `editor.css` hides the bar, but the words were counted on every change.
+- the word count of the status bar is gone, along with `word-count`: `editor.css` hides the bar, but the words were counted on every change;
+- `appendBlock` returns the line where the block starts also when there is no empty line from the cursor on. It returned the one after it, so the toolbar actions selected the wrong text.
 
 The `void 0` in the arrays returned by `instance` and `instance$4` hold the place of what was removed, because the compiled Svelte code refers to the others by index.
 
