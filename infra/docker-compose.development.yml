@@ -2,13 +2,15 @@ name: 'tabnews'
 services:
   postgres_dev:
     container_name: 'postgres-dev'
-    image: 'postgres:14.17-alpine'
+    image: 'postgres:18.7-alpine'
     env_file:
       - ../.env
     ports:
       - '${POSTGRES_PORT}:5432'
     volumes:
-      - postgres_data:/data/postgres
+      # A partir do PostgreSQL 18, a imagem guarda os dados em `/var/lib/postgresql/<versão>/docker`.
+      # O volume com a versão no nome evita reaproveitar dados de outra major, que o servidor não abre.
+      - postgres18_data:/var/lib/postgresql
       - ./scripts:/docker-entrypoint-initdb.d
     restart: unless-stopped
     healthcheck:
@@ -38,4 +40,4 @@ services:
     init: true
     restart: unless-stopped
 volumes:
-  postgres_data:
+  postgres18_data:

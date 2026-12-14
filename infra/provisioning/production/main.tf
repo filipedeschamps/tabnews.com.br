@@ -7,11 +7,10 @@ terraform {
   }
 
   backend "s3" {
-    profile    = "tabnews"
-    region     = "sa-east-1"
-    key        = "terraform.tfstate"
-    encrypt    = true
-    kms_key_id = "alias/production-terraform-state"
+    profile = "tabnews"
+    region  = "sa-east-1"
+    key     = "terraform.tfstate"
+    encrypt = true
   }
 }
 
@@ -37,7 +36,7 @@ module "database" {
   vpc_cidr_block = module.vpc.vpc_cidr_block
   route_table_id = module.vpc.route_table_id
 
-  engine_version           = "14.22"
+  engine_version           = "18.7"
   instance_class           = "db.t4g.medium"
   allocated_storage        = 20
   max_allocated_storage    = 150
