@@ -83,9 +83,10 @@ resource "aws_security_group" "postgres_security_group" {
   }
 }
 
+# A versão no nome permite criar o grupo da nova `family` antes de apagar o antigo, ainda preso à instância.
 resource "aws_db_parameter_group" "parameter_group" {
-  name   = "${var.environment}-parameter-group"
-  family = "postgres14"
+  name   = "${var.environment}-postgres18-parameter-group"
+  family = "postgres18"
 
   parameter {
     name  = "idle_session_timeout"
@@ -97,8 +98,12 @@ resource "aws_db_parameter_group" "parameter_group" {
     value = "2000"
   }
 
+  lifecycle {
+    create_before_destroy = true
+  }
+
   tags = {
-    Name        = "${var.environment}-parameter-group"
+    Name        = "${var.environment}-postgres18-parameter-group"
     Environment = var.environment
   }
 }
