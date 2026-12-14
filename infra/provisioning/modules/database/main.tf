@@ -98,6 +98,11 @@ resource "aws_db_parameter_group" "parameter_group" {
     value = "2000"
   }
 
+  parameter {
+    name  = "ssl_groups"
+    value = "X25519MLKEM768,X25519,prime256v1"
+  }
+
   lifecycle {
     create_before_destroy = true
   }
