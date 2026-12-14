@@ -12,7 +12,7 @@ export const DEFAULT_STYLESHEET = {
   crossOrigin: 'anonymous',
 };
 
-// Added by `remark-math`, through `@bytemd/plugin-math`.
+// Added by `remark-math`, through `mathPlugin`.
 const MATH_CLASS_NAMES = new Set(['math-inline', 'math-display']);
 
 /**
@@ -42,7 +42,7 @@ function hasMath(tree) {
 /**
  * Loads the KaTeX stylesheet only for content that renders math.
  *
- * Runs on `rehype` instead of `viewerEffect` because `@bytemd/plugin-math` renders KaTeX
+ * Runs on `rehype` instead of `viewerEffect` because `mathPlugin` renders KaTeX
  * asynchronously (it dynamically imports `katex`), so the `katex` class names are not in the DOM yet
  * when the `viewerEffect` of the next plugin runs. Requesting the stylesheet while the tree is being
  * built also starts the download during SSR, before the math is painted.

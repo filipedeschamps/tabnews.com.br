@@ -199,14 +199,6 @@ describe('ui', () => {
         renders.map(({ id }) => `<svg data-id="${id}"></svg>`),
       );
     });
-
-    it('keeps the toolbar actions of the bytemd plugin', () => {
-      const [action] = mermaidPlugin({ locale: { mermaid: 'Diagramas', pie: 'Gráfico de pizza' } }).actions;
-
-      expect(action.title).toBe('Diagramas');
-      expect(action.handler.type).toBe('dropdown');
-      expect(action.handler.actions.map(({ title }) => title)).toContain('Gráfico de pizza');
-    });
   });
 });
 

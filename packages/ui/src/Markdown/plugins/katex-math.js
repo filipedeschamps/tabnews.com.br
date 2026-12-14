@@ -1,12 +1,12 @@
 import { canRenderMath, renderMath } from './katex-math.server';
 
-// Added by `remark-math`, through `@bytemd/plugin-math`.
+// Added by `remark-math`, through `mathPlugin`.
 const DISPLAY_MODE_BY_CLASS_NAME = { 'math-inline': false, 'math-display': true };
 
 const katexRawNodes = new WeakSet();
 
 /**
- * Renders the math while the tree is built, so it reaches the browser painted. `@bytemd/plugin-math`
+ * Renders the math while the tree is built, so it reaches the browser painted. `mathPlugin`
  * only renders in its `viewerEffect`, which leaves the raw TeX on screen until React hydrates and
  * the `katex` chunk arrives.
  *
@@ -32,7 +32,7 @@ export function katexMathPlugin({ katexOptions } = {}) {
 
     node.children.forEach((child) => katexRawNodes.add(child));
 
-    // The `viewerEffect` of `@bytemd/plugin-math` looks for `.math.math-inline` and rerenders from
+    // The `viewerEffect` of `mathPlugin` looks for `.math.math-inline` and rerenders from
     // `innerText`, which would destroy this markup using the rendered text as its source.
     node.properties.className = className.filter((name) => name !== 'math');
 

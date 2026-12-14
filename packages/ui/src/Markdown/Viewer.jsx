@@ -94,6 +94,6 @@ const MarkdownBody = memo(
   },
   // Never updates: React rewrites `dangerouslySetInnerHTML` on the first update after the hydration
   // even when the markup did not change, and that rewrite discards the nodes the effects above are
-  // working on — including the diagram `@bytemd/plugin-mermaid` renders after an `await`.
+  // working on — including the diagram `mermaidPlugin` renders after an `await`.
   () => true,
 );

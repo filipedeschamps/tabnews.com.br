@@ -1,4 +1,4 @@
-import bytemdMermaidPlugin from '@bytemd/plugin-mermaid';
+import { mermaidActions } from './mermaid-actions';
 
 // Shared by every pass of every instance: the `mermaid` renderers find their target with a global
 // `select('#' + id)`, so a repeated id makes one diagram draw inside the SVG of another.
@@ -66,14 +66,13 @@ function whenLaidOut(element, signal, render) {
 }
 
 /**
- * Same as `@bytemd/plugin-mermaid`, whose `actions` it reuses, except that it reads the source
- * even while the page is hidden, waits for layout, renders one diagram at a time, and a pass which
- * lost the race renders nothing.
+ * Same as `@bytemd/plugin-mermaid`, except that it reads the source even while the page is hidden,
+ * waits for layout, renders one diagram at a time, and a pass which lost the race renders nothing.
  * @returns {import('bytemd').BytemdPlugin}
  */
-export function mermaidPlugin({ locale, ...mermaidConfig } = {}) {
+export function mermaidPlugin(mermaidConfig = {}) {
   return {
-    actions: bytemdMermaidPlugin({ locale }).actions,
+    actions: mermaidActions,
 
     viewerEffect({ markdownBody }) {
       const codeElements = markdownBody.querySelectorAll('pre>code.language-mermaid');

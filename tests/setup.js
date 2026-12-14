@@ -54,6 +54,10 @@ if (typeof document !== 'undefined') {
   // jsdom doesn't implement scrollTo, which bytemd syncs the scroll of its two panes with.
   Element.prototype.scrollTo ??= () => {};
 
+  // jsdom doesn't implement the geometry of a Range, which CodeMirror measures the text with.
+  Range.prototype.getClientRects ??= () => [];
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect();
+
   // jsdom doesn't implement matchMedia, which @primer/react's useMedia hook relies on.
   window.matchMedia ??= () => {};
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({

@@ -3,72 +3,97 @@ import { userEvent } from '@testing-library/user-event';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import classes from './Markdown.module.css';
 import { MarkdownEditor } from './MarkdownEditor';
 
-// The icons of the toolbar, in the order bytemd builds them: a dropdown on the left, and the table
-// of contents, write-only and preview-only ones on the right.
+// The icons of the toolbar, in the order bytemd builds them: on the left, the eleven of bytemd, of which
+// the first is a dropdown, and then the ones of our plugins; on the right, the table of contents,
+// write-only and preview-only ones.
 const headingIcon = '.bytemd-toolbar-left [bytemd-tippy-path="0"]';
+const codeBlockIcon = '.bytemd-toolbar-left [bytemd-tippy-path="7"]';
+const unorderedListIcon = '.bytemd-toolbar-left [bytemd-tippy-path="8"]';
+const orderedListIcon = '.bytemd-toolbar-left [bytemd-tippy-path="9"]';
+const strikethroughIcon = '.bytemd-toolbar-left [bytemd-tippy-path="11"]';
+const taskIcon = '.bytemd-toolbar-left [bytemd-tippy-path="12"]';
+const tableIcon = '.bytemd-toolbar-left [bytemd-tippy-path="13"]';
+const mathIcon = '.bytemd-toolbar-left [bytemd-tippy-path="14"]';
+const mermaidIcon = '.bytemd-toolbar-left [bytemd-tippy-path="15"]';
 const tableOfContentsIcon = '.bytemd-toolbar-right [bytemd-tippy-path="1"]';
 const writeOnlyIcon = '.bytemd-toolbar-right [bytemd-tippy-path="2"]';
 const previewOnlyIcon = '.bytemd-toolbar-right [bytemd-tippy-path="3"]';
 
+// bytemd inserts a block after the first empty line from the cursor on, and adds one to the end when there is none.
+const blockInsertionCases = [
+  ['after an empty line', 'one\n'],
+  ['without an empty line', 'one'],
+];
+
 describe('ui', () => {
   describe('MarkdownEditor', () => {
-    it('starts write-only, without bytemd having been asked for a tab', async () => {
+    it('starts write-only', async () => {
       const { container } = await renderEditor();
 
-      expect(editorWrapper(container)).toHaveClass('is-write-only');
-      expect(container.querySelector('.bytemd-toolbar-icon-active')).toBeNull();
-      expect(container.querySelector('.bytemd-editor').style.width).toBe('50%');
+      expect(container.querySelector(writeOnlyIcon)).toHaveClass('bytemd-toolbar-icon-active');
+      expect(container.querySelector('.bytemd-editor').style.width).toBe('calc(100% - 0px)');
+      expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
     });
 
     it('does not take the focus away from the page when it mounts', async () => {
-      const { container } = await renderEditor(focusableEditor);
+      const { container } = await renderEditor();
 
       expect(container.contains(document.activeElement)).toBe(false);
     });
 
-    it('keeps the panes to itself when the table of contents opens', async () => {
+    it('stays write-only when the table of contents opens', async () => {
       const { container } = await renderEditor();
 
       await click(container, tableOfContentsIcon);
 
-      expect(editorWrapper(container)).toHaveClass('is-write-only');
-      expect(container.querySelector('.bytemd-editor').style.width).toBe('calc(50% - 140px)');
+      expect(container.querySelector('.bytemd-editor').style.width).toBe('calc(100% - 280px)');
+      expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
     });
 
-    it('gives the panes back to bytemd once the reader asks for the preview', async () => {
+    it('stays write-only when the page renders it again', async () => {
+      const { container, rerender } = await renderEditor();
+
+      await rerender({ value: 'draft' });
+
+      expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
+    });
+
+    it('shows only the preview once the reader asks for it', async () => {
       const { container } = await renderEditor();
 
       await click(container, previewOnlyIcon);
 
-      expect(editorWrapper(container)).not.toHaveClass('is-write-only');
       expect(container.querySelector('.bytemd-editor').style.display).toBe('none');
+      expect(container.querySelector('.bytemd-preview').style.width).toBe('calc(100% - 0px)');
     });
 
-    it('gives the panes back to bytemd once the reader asks for the write-only pane', async () => {
-      const { container } = await renderEditor(focusableEditor);
+    it('shows both panes once the reader leaves the write-only one, and focuses the editor on the way back', async () => {
+      const { container } = await renderEditor();
 
       await click(container, writeOnlyIcon);
 
-      expect(editorWrapper(container)).not.toHaveClass('is-write-only');
+      expect(container.querySelector('.bytemd-editor').style.width).toBe('50%');
+      expect(container.querySelector('.bytemd-preview').style.width).toBe('50%');
+      expect(container.contains(document.activeElement)).toBe(false);
+
+      await click(container, writeOnlyIcon);
+
       expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
-      // bytemd focuses the editor whenever the write tab becomes active, which is why the mode is
-      // not asked for on mount.
       expect(container.contains(document.activeElement)).toBe(true);
     });
 
     it('focuses the text area when it is asked to', async () => {
-      const { container } = await renderEditor({ ...focusableEditor, autoFocus: true });
+      const { container } = await renderEditor({ autoFocus: true });
 
       expect(container.contains(document.activeElement)).toBe(true);
     });
 
-    it('leaves the layout to bytemd outside the split mode, which opens in a single pane', async () => {
+    it('opens in a single pane outside the split mode too', async () => {
       const { container } = await renderEditor({ mode: 'tab' });
 
-      expect(editorWrapper(container)).not.toHaveClass('is-write-only');
+      expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
     });
 
     it('survives the throttled scroll sync of bytemd when it is unmounted right after a scroll', async () => {
@@ -139,80 +164,287 @@ describe('ui', () => {
       expect(container.querySelector(writeOnlyIcon)).not.toBeNull();
     });
 
-    describe('input style', () => {
-      let platform;
+    it('bolds the word under the cursor, and takes the bold back', async () => {
+      const { container } = await renderEditor({ value: 'one two' });
+      const editor = codeMirror(container);
 
-      beforeEach(() => {
-        platform = vi.spyOn(window.navigator, 'platform', 'get');
-      });
+      editor.setSelection({ line: 0, ch: 5 }, { line: 0, ch: 5 });
+      press(container, { key: 'b', ctrlKey: true });
 
-      // Not `vi.restoreAllMocks()`, which would also take away the `matchMedia` the setup mocks.
-      afterEach(() => {
-        platform.mockRestore();
-        vi.unstubAllGlobals();
-      });
+      expect(editor.getValue()).toBe('one **two**');
+      expect(selectedText(editor)).toBe('two');
 
-      it('types into a textarea on macOS with a fine pointer', async () => {
-        platform.mockReturnValue('MacIntel');
+      press(container, { key: 'b', ctrlKey: true });
 
-        const { container } = await renderEditor();
+      expect(editor.getValue()).toBe('one two');
+      expect(selectedText(editor)).toBe('two');
+    });
 
-        expect(inputStyle(container)).toBe('textarea');
-      });
+    it('bolds the selection', async () => {
+      const { container } = await renderEditor({ value: 'one two three' });
+      const editor = codeMirror(container);
 
-      it('keeps contenteditable outside macOS', async () => {
-        platform.mockReturnValue('Win32');
+      editor.setSelection({ line: 0, ch: 0 }, { line: 0, ch: 7 });
+      press(container, { key: 'b', ctrlKey: true });
 
-        const { container } = await renderEditor();
+      expect(editor.getValue()).toBe('**one two** three');
+      expect(selectedText(editor)).toBe('one two');
+    });
 
-        expect(inputStyle(container)).toBe('contenteditable');
-      });
+    it('strikes the selection through', async () => {
+      const { container } = await renderEditor({ value: 'one two' });
+      const editor = codeMirror(container);
 
-      it('keeps contenteditable on macOS touch screens', async () => {
-        platform.mockReturnValue('MacIntel');
-        vi.stubGlobal('matchMedia', (query) => ({
-          matches: query === '(pointer: coarse)',
-          media: query,
-          addEventListener: vi.fn(),
-          removeEventListener: vi.fn(),
-        }));
+      editor.setSelection({ line: 0, ch: 4 }, { line: 0, ch: 7 });
+      await click(container, strikethroughIcon);
 
-        const { container } = await renderEditor();
+      expect(editor.getValue()).toBe('one ~~two~~');
+      expect(selectedText(editor)).toBe('two');
+    });
 
-        expect(inputStyle(container)).toBe('contenteditable');
-      });
+    it('turns every selected line into a task', async () => {
+      const { container } = await renderEditor({ value: 'one\ntwo\nthree' });
+      const editor = codeMirror(container);
 
-      it('keeps the input style given by the page', async () => {
-        platform.mockReturnValue('MacIntel');
+      editor.setSelection({ line: 0, ch: 1 }, { line: 1, ch: 1 });
+      await click(container, taskIcon);
 
-        const { container } = await renderEditor({ editorConfig: { inputStyle: 'contenteditable' } });
+      expect(editor.getValue()).toBe('- [ ] one\n- [ ] two\nthree');
+    });
 
-        expect(inputStyle(container)).toBe('contenteditable');
-      });
+    it.each([
+      ['unordered', unorderedListIcon, '- one\n- two'],
+      ['ordered', orderedListIcon, '1. one\n2. two'],
+      ['task', taskIcon, '- [ ] one\n- [ ] two'],
+    ])('toggles the %s list of the selected lines', async (_, icon, list) => {
+      const { container } = await renderEditor({ value: 'one\ntwo' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 0, ch: 0 }, { line: 1, ch: 3 });
+      await click(container, icon);
+
+      expect(editor.getValue()).toBe(list);
+      expect(selectedText(editor)).toBe(list);
+
+      await click(container, icon);
+
+      expect(editor.getValue()).toBe('one\ntwo');
+      expect(selectedText(editor)).toBe('one\ntwo');
+    });
+
+    it('toggles only the list of the line under the cursor when nothing is selected', async () => {
+      const { container } = await renderEditor({ value: '- one\n- two\n- three' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 1, ch: 3 }, { line: 1, ch: 3 });
+      await click(container, unorderedListIcon);
+
+      expect(editor.getValue()).toBe('- one\ntwo\n- three');
+    });
+
+    it.each(blockInsertionCases)('inserts a table %s, and selects its heading', async (_, value) => {
+      const { container } = await renderEditor({ value });
+      const editor = codeMirror(container);
+
+      await click(container, tableIcon);
+
+      expect(editor.getValue()).toBe('one\n\n| Cabeçalho da tabela |  |\n| --- | --- |\n|  |  |\n');
+      expect(selectedText(editor)).toBe('Cabeçalho da tabela');
+    });
+
+    it('turns the selection into an inline formula', async () => {
+      const { container } = await renderEditor({ value: 'one x^2' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 0, ch: 4 }, { line: 0, ch: 7 });
+      await clickDropdownItem(container, mathIcon, 'Fórmula em linha');
+
+      expect(editor.getValue()).toBe('one $x^2$');
+      expect(selectedText(editor)).toBe('x^2');
+    });
+
+    it.each(blockInsertionCases)('inserts a block formula %s, and selects its content', async (_, value) => {
+      const { container } = await renderEditor({ value });
+      const editor = codeMirror(container);
+
+      await clickDropdownItem(container, mathIcon, 'Bloco de Fórmula');
+
+      expect(editor.getValue()).toBe('one\n\n$$\n\\TeX\n$$');
+      expect(selectedText(editor)).toBe('\\TeX');
+    });
+
+    it.each(blockInsertionCases)('inserts a mermaid diagram %s, and selects its source', async (_, value) => {
+      const { container } = await renderEditor({ value });
+      const editor = codeMirror(container);
+
+      await clickDropdownItem(container, mermaidIcon, 'Fluxograma');
+
+      expect(editor.getValue()).toBe('one\n\n```mermaid\ngraph TD\nStart --> Stop\n```');
+      expect(selectedText(editor)).toBe('graph TD\nStart --> Stop');
+    });
+
+    it.each(blockInsertionCases)('inserts a code block %s, and selects its language', async (_, value) => {
+      const { container } = await renderEditor({ value });
+      const editor = codeMirror(container);
+
+      await click(container, codeBlockIcon);
+
+      expect(editor.getValue()).toBe('one\n\n```js\n```');
+      expect(selectedText(editor)).toBe('js');
+    });
+
+    it('continues a list on Enter', async () => {
+      const { container } = await renderEditor({ value: '- one' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 0, ch: 5 }, { line: 0, ch: 5 });
+      press(container, { key: 'Enter' });
+
+      expect(editor.getValue()).toBe('- one\n- ');
+    });
+
+    it('removes the mark of the list on Backspace', async () => {
+      const { container } = await renderEditor({ value: '- one\n- ' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 1, ch: 2 }, { line: 1, ch: 2 });
+      press(container, { key: 'Backspace' });
+
+      expect(editor.getValue()).toBe('- one\n  ');
+    });
+
+    it.each([
+      ['Ctrl+Enter', { ctrlKey: true }],
+      ['Cmd+Enter', { metaKey: true }],
+    ])('keeps the text unchanged on %s, and lets the page handle the event', async (_, modifier) => {
+      const onKeyDown = vi.fn();
+      const { container } = await renderEditor({ value: 'one', onKeyDown });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 0, ch: 3 }, { line: 0, ch: 3 });
+
+      const event = press(container, { key: 'Enter', ...modifier });
+
+      expect(editor.getValue()).toBe('one');
+      // Otherwise the browser could still insert a line break by itself.
+      expect(event.defaultPrevented).toBe(true);
+      expect(onKeyDown).toHaveBeenCalledExactlyOnceWith(event);
+    });
+
+    it('keeps the text loaded into an empty editor when undoing', async () => {
+      const { container, rerender } = await renderEditor();
+      const editor = codeMirror(container);
+
+      await rerender({ value: 'draft' });
+
+      expect(editor.getValue()).toBe('draft');
+
+      press(container, { key: 'z', ctrlKey: true });
+
+      expect(editor.getValue()).toBe('draft');
+
+      editor.setSelection({ line: 0, ch: 5 }, { line: 0, ch: 5 });
+      editor.replaceSelection(' edited');
+
+      expect(editor.getValue()).toBe('draft edited');
+
+      press(container, { key: 'z', ctrlKey: true });
+
+      expect(editor.getValue()).toBe('draft');
+    });
+
+    it('recovers the typed text when undoing a load that replaced it', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+
+      const { container, rerender } = await renderEditor();
+      const editor = codeMirror(container);
+
+      editor.replaceSelection('typed');
+
+      // The history groups the changes made within 500 ms of each other.
+      vi.advanceTimersByTime(1000);
+
+      await rerender({ value: 'draft' });
+
+      expect(editor.getValue()).toBe('draft');
+
+      press(container, { key: 'z', ctrlKey: true });
+
+      expect(editor.getValue()).toBe('typed');
+
+      vi.useRealTimers();
+    });
+
+    it('indents on Tab and unindents on Shift+Tab', async () => {
+      const { container } = await renderEditor({ value: 'one' });
+      const editor = codeMirror(container);
+
+      press(container, { key: 'Tab' });
+
+      expect(editor.getValue()).toBe('    one');
+
+      press(container, { key: 'Tab', shiftKey: true });
+
+      expect(editor.getValue()).toBe('one');
+    });
+
+    it('checks the spelling, corrects the words and capitalizes the sentences', async () => {
+      const { container } = await renderEditor();
+      const content = container.querySelector('.cm-content');
+
+      expect(content).toHaveAttribute('contenteditable', 'true');
+      expect(content).toHaveAttribute('spellcheck', 'true');
+      expect(content).toHaveAttribute('autocorrect', 'on');
+      expect(content).toHaveAttribute('autocapitalize', 'sentences');
+      // The text predicted ahead of the cursor stays off, as it can interfere with the editor.
+      expect(content).toHaveAttribute('writingsuggestions', 'false');
+    });
+
+    it('lets the page insert text at the cursor through the element of the editor', async () => {
+      const onChange = vi.fn();
+      const { container } = await renderEditor({ value: 'Hello, !', onChange });
+      const editor = container.querySelector('.cm-content').closest('.cm-editor').CodeMirror;
+
+      editor.setSelection({ line: 0, ch: 7 }, { line: 0, ch: 7 });
+      editor.replaceSelection('user');
+
+      expect(editor.getValue()).toBe('Hello, user!');
+      expect(onChange).toHaveBeenLastCalledWith('Hello, user!');
+    });
+
+    it('stops listening to the document once it is unmounted', async () => {
+      const { unmount } = await renderEditor();
+      const removeEventListener = vi.spyOn(document, 'removeEventListener');
+
+      await unmount();
+
+      expect(removeEventListener).toHaveBeenCalledWith('selectionchange', expect.any(Function));
+
+      removeEventListener.mockRestore();
     });
   });
 });
 
-// jsdom has no `contentEditable`, the input style of the editor outside macOS, and only focuses
-// what it takes for a focusable area — a textarea being one.
-const focusableEditor = { editorConfig: { inputStyle: 'textarea' } };
-
-function inputStyle(container) {
-  return container.querySelector('.CodeMirror').CodeMirror.getOption('inputStyle');
+function codeMirror(container) {
+  return container.querySelector('.cm-editor').CodeMirror;
 }
 
-function editorWrapper(container) {
-  return container.querySelector(`.${classes.Editor}`);
+function selectedText(editor) {
+  const [selection] = editor.listSelections();
+
+  return editor.getRange(selection.from(), selection.to());
+}
+
+function press(container, init) {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+
+  container.querySelector('.cm-content').dispatchEvent(event);
+
+  return event;
 }
 
 function scroll(container) {
-  container.querySelector('.CodeMirror-scroll').dispatchEvent(new Event('scroll'));
-
-  // A browser would have CodeMirror emit this one off the event above, but jsdom has no layout and
-  // CodeMirror ignores the scroll of a scroller it measures as having no height.
-  const codeMirror = container.querySelector('.CodeMirror').CodeMirror;
-
-  codeMirror.constructor.signal(codeMirror, 'scroll');
+  container.querySelector('.cm-scroller').dispatchEvent(new Event('scroll'));
 }
 
 function click(container, selector) {
@@ -223,19 +455,31 @@ function hover(container, selector) {
   return userEvent.setup().hover(container.querySelector(selector));
 }
 
+async function clickDropdownItem(container, selector, title) {
+  await hover(container, selector);
+
+  const items = [...container.querySelectorAll('.bytemd-dropdown-item')];
+
+  await userEvent.setup().click(items.find(({ textContent }) => textContent.trim() === title));
+}
+
 async function renderEditor(props) {
   const container = document.createElement('div');
   const root = createRoot(container);
 
   document.body.appendChild(container);
 
-  await act(() => {
-    root.render(
-      <ThemeProvider>
-        <MarkdownEditor value="" onChange={() => {}} {...props} />
-      </ThemeProvider>,
-    );
-  });
+  function rerender(nextProps) {
+    return act(() => {
+      root.render(
+        <ThemeProvider>
+          <MarkdownEditor value="" onChange={() => {}} {...nextProps} />
+        </ThemeProvider>,
+      );
+    });
+  }
 
-  return { container, unmount: () => act(() => root.unmount()) };
+  await rerender(props);
+
+  return { container, rerender, unmount: () => act(() => root.unmount()) };
 }
