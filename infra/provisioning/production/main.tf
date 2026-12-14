@@ -7,11 +7,10 @@ terraform {
   }
 
   backend "s3" {
-    profile    = "tabnews"
-    region     = "sa-east-1"
-    key        = "terraform.tfstate"
-    encrypt    = true
-    kms_key_id = "alias/production-terraform-state"
+    profile = "tabnews"
+    region  = "sa-east-1"
+    key     = "terraform.tfstate"
+    encrypt = true
   }
 }
 
