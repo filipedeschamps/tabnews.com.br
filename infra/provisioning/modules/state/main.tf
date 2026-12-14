@@ -37,22 +37,6 @@ resource "aws_s3_bucket_public_access_block" "public_access" {
   restrict_public_buckets = true
 }
 
-resource "aws_kms_key" "s3_key" {
-  description             = "${var.environment}-s3-key"
-  deletion_window_in_days = 10
-  enable_key_rotation     = true
-
-  tags = {
-    Name        = "${var.environment}-s3-key"
-    Environment = var.environment
-  }
-}
-
-resource "aws_kms_alias" "kms_s3_key_alias" {
-  name          = "alias/${var.environment}-terraform-state"
-  target_key_id = aws_kms_key.s3_key.key_id
-}
-
 resource "aws_s3_bucket_server_side_encryption_configuration" "encryption" {
   bucket = aws_s3_bucket.terraform_state.id
 
