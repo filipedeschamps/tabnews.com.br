@@ -30,8 +30,8 @@ const actions = [
     cheatsheet: '- [ ] texto da tarefa',
     handler: {
       type: 'action',
-      click({ editor, replaceLines }) {
-        replaceLines((line) => `- [ ] ${line}`);
+      click({ editor, toggleList }) {
+        toggleList('task');
         editor.focus();
       },
     },

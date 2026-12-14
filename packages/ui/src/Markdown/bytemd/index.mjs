@@ -9,6 +9,7 @@ import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import { debounce, throttle } from "./timers.mjs";
+import { toggleList } from "./toggle-list.mjs";
 const index = "";
 function noop() {
 }
@@ -525,6 +526,19 @@ function createEditorUtils(codemirror, editor) {
       editor.setSelection(...range);
     },
     /**
+     * Toggle the list of the selected lines
+     */
+    toggleList(type) {
+      const [selection] = editor.listSelections();
+      const range = [
+        codemirror.Pos(selection.from().line, 0),
+        codemirror.Pos(selection.to().line)
+      ];
+      const lines2 = editor.getRange(...range).split("\n");
+      editor.replaceRange(toggleList(lines2, type).join("\n"), ...range);
+      editor.setSelection(...range);
+    },
+    /**
      * Append a block based on the cursor position
      */
     appendBlock(content) {
@@ -690,8 +704,8 @@ function getBuiltinActions(locale, plugins) {
       handler: {
         type: "action",
         shortcut: getShortcutWithPrefix("U", true),
-        click({ replaceLines, editor }) {
-          replaceLines((line) => "- " + line);
+        click({ toggleList, editor }) {
+          toggleList("bullet");
           editor.focus();
         }
       }
@@ -703,8 +717,8 @@ function getBuiltinActions(locale, plugins) {
       handler: {
         type: "action",
         shortcut: getShortcutWithPrefix("O", true),
-        click({ replaceLines, editor }) {
-          replaceLines((line, i) => `${i + 1}. ${line}`);
+        click({ toggleList, editor }) {
+          toggleList("ordered");
           editor.focus();
         }
       }

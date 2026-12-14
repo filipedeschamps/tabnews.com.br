@@ -10,6 +10,8 @@ import { MarkdownEditor } from './MarkdownEditor';
 // write-only and preview-only ones.
 const headingIcon = '.bytemd-toolbar-left [bytemd-tippy-path="0"]';
 const codeBlockIcon = '.bytemd-toolbar-left [bytemd-tippy-path="7"]';
+const unorderedListIcon = '.bytemd-toolbar-left [bytemd-tippy-path="8"]';
+const orderedListIcon = '.bytemd-toolbar-left [bytemd-tippy-path="9"]';
 const strikethroughIcon = '.bytemd-toolbar-left [bytemd-tippy-path="11"]';
 const taskIcon = '.bytemd-toolbar-left [bytemd-tippy-path="12"]';
 const tableIcon = '.bytemd-toolbar-left [bytemd-tippy-path="13"]';
@@ -208,6 +210,36 @@ describe('ui', () => {
       await click(container, taskIcon);
 
       expect(editor.getValue()).toBe('- [ ] one\n- [ ] two\nthree');
+    });
+
+    it.each([
+      ['unordered', unorderedListIcon, '- one\n- two'],
+      ['ordered', orderedListIcon, '1. one\n2. two'],
+      ['task', taskIcon, '- [ ] one\n- [ ] two'],
+    ])('toggles the %s list of the selected lines', async (_, icon, list) => {
+      const { container } = await renderEditor({ value: 'one\ntwo' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 0, ch: 0 }, { line: 1, ch: 3 });
+      await click(container, icon);
+
+      expect(editor.getValue()).toBe(list);
+      expect(selectedText(editor)).toBe(list);
+
+      await click(container, icon);
+
+      expect(editor.getValue()).toBe('one\ntwo');
+      expect(selectedText(editor)).toBe('one\ntwo');
+    });
+
+    it('toggles only the list of the line under the cursor when nothing is selected', async () => {
+      const { container } = await renderEditor({ value: '- one\n- two\n- three' });
+      const editor = codeMirror(container);
+
+      editor.setSelection({ line: 1, ch: 3 }, { line: 1, ch: 3 });
+      await click(container, unorderedListIcon);
+
+      expect(editor.getValue()).toBe('- one\ntwo\n- three');
     });
 
     it.each(blockInsertionCases)('inserts a table %s, and selects its heading', async (_, value) => {

@@ -23,6 +23,7 @@ The changes to `index.mjs` are:
 - the image upload is gone, along with the `uploadImages` prop and `select-files`: no project passes the prop. The "Image" button only shows the syntax in the help, as it already did without the prop;
 - the word count of the status bar is gone, along with `word-count`: `editor.css` hides the bar, but the words were counted on every change;
 - `appendBlock` returns the line where the block starts also when there is no empty line from the cursor on. It returned the one after it, so the toolbar actions selected the wrong text;
+- the list buttons toggle the list through `toggleList`, from `toggle-list.mjs`. They added the mark again to the lines that already had it;
 - the split mode opens write-only instead of with both panes. The editor is not focused then, as bytemd only does it on the click in the toolbar.
 
 The `void 0` in the arrays returned by `instance` and `instance$4` hold the place of what was removed, because the compiled Svelte code refers to the others by index.
