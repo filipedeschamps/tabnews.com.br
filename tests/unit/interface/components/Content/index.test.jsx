@@ -106,3 +106,70 @@ describe('Content reply box', () => {
     expect(button('Responder para author')).toBeDisabled();
   });
 });
+
+describe('Content deletion', () => {
+  const ownComment = {
+    id: 'own-comment-id',
+    owner_id: 'reader-id',
+    owner_username: 'reader',
+    parent_id: 'post-id',
+    slug: 'own-comment-slug',
+    status: 'published',
+    body: 'Um comentário que será apagado',
+    published_at: '2026-01-01T00:00:00.000Z',
+  };
+
+  afterEach(() => {
+    fetch.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(publishedReply), { status: 201 })));
+  });
+
+  async function deleteContent() {
+    fireEvent.click(screen.getByRole('button', { name: 'Editar conteúdo' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Apagar' }));
+  }
+
+  it('should tell the page which content was deleted', async () => {
+    fetch.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(ownComment), { status: 200 })));
+    const onDelete = vi.fn();
+
+    render(<Content content={ownComment} mode="view" onDelete={onDelete} />);
+
+    await deleteContent();
+
+    await waitFor(() => expect(screen.getByText('Conteúdo excluído')).toBeInTheDocument());
+    expect(onDelete).toHaveBeenCalledExactlyOnceWith('own-comment-id');
+  });
+
+  it('should not tell the page when the deletion fails', async () => {
+    fetch.mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify({ message: 'Erro', action: 'Tente de novo.' }), { status: 400 })),
+    );
+    const onDelete = vi.fn();
+
+    render(<Content content={ownComment} mode="view" onDelete={onDelete} />);
+
+    await deleteContent();
+
+    await waitFor(() => expect(screen.getByText(/Erro/)).toBeInTheDocument());
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.queryByText('Conteúdo excluído')).not.toBeInTheDocument();
+  });
+});
+
+describe('Content mode', () => {
+  it('should follow a later change of the "mode" prop', () => {
+    const { rerender } = render(<Content content={repliedContent} rootContent={rootContent} mode="compact" />);
+
+    expect(button('Responder para author')).toBeInTheDocument();
+
+    rerender(<Content content={repliedContent} rootContent={rootContent} mode="deleted" />);
+
+    expect(screen.getByText('Conteúdo excluído')).toBeInTheDocument();
+    expect(screen.queryByText('Publicar')).not.toBeInTheDocument();
+
+    rerender(<Content content={repliedContent} rootContent={rootContent} mode="compact" />);
+
+    expect(button('Responder para author')).toBeInTheDocument();
+    expect(screen.queryByText('Conteúdo excluído')).not.toBeInTheDocument();
+  });
+});

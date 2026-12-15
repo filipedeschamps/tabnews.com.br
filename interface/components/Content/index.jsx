@@ -46,9 +46,24 @@ const CONTENT_TITLE_PLACEHOLDER_EXAMPLES = [
 
 const BODY_MAX_LENGTH = 20_000;
 
-export default function Content({ children, content, isPageRootOwner, mode = 'view', rootContent, viewFrame = false }) {
+export default function Content({
+  children,
+  content,
+  isPageRootOwner,
+  mode = 'view',
+  onDelete,
+  rootContent,
+  viewFrame = false,
+}) {
   const [componentMode, setComponentMode] = useState(mode);
+  const [previousMode, setPreviousMode] = useState(mode);
   const [contentObject, setContentObject] = useState(content);
+
+  // The parent may change the mode later, as the comment tree does when a comment is deleted.
+  if (mode !== previousMode) {
+    setPreviousMode(mode);
+    setComponentMode(mode);
+  }
   const { user } = useUser();
 
   useEffect(() => {
@@ -104,6 +119,7 @@ export default function Content({ children, content, isPageRootOwner, mode = 'vi
         setComponentMode={setComponentMode}
         contentObject={contentObject}
         isPageRootOwner={isPageRootOwner}
+        onDelete={onDelete}
         viewFrame={viewFrame}>
         {children}
       </ViewMode>
@@ -153,7 +169,7 @@ function ViewModeOptionsMenu({ onDelete, onComponentModeChange }) {
   );
 }
 
-function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, viewFrame }) {
+function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, onDelete, viewFrame }) {
   const { user, fetchUser } = useUser();
   const [globalErrorMessage, setGlobalErrorMessage] = useState(null);
   const confirm = useConfirm();
@@ -184,6 +200,7 @@ function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, 
 
     if (response.status === 200) {
       setComponentMode('deleted');
+      onDelete?.(contentObject.id);
     } else {
       setGlobalErrorMessage({ error: responseBody });
     }
