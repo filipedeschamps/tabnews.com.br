@@ -44,6 +44,10 @@ const availableFeatures = new Set([
   // BANNED
   'nuked',
 
+  // BLOCKED_EMAIL_DOMAIN
+  'read:blocked_email_domain',
+  'read:blocked_email_domain:list',
+
   // ADVERTISEMENT
   'read:ad:list',
 ]);

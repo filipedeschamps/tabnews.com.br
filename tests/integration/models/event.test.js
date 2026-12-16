@@ -1,5 +1,6 @@
 import { version as uuidVersion } from 'uuid';
 
+import blockedEmailDomain from 'models/blocked-email-domain.js';
 import orchestrator from 'tests/orchestrator';
 import RequestBuilder from 'tests/request-builder';
 
@@ -479,6 +480,54 @@ describe('models/event', () => {
         created_at: lastEvent.created_at,
         metadata: {
           id: createContentChildResponseBody.id,
+        },
+      });
+
+      expect(uuidVersion(lastEvent.id)).toBe(4);
+      expect(Date.parse(lastEvent.created_at)).not.toBeNaN();
+    });
+
+    test('Create "block:email_domain" event', async () => {
+      const blockedEmailDomainsRequestBuilder = new RequestBuilder('/api/v1/moderations/blocked_email_domains');
+      const privilegedUser = await blockedEmailDomainsRequestBuilder.buildUser({ with: ['ban:user'] });
+
+      await blockedEmailDomainsRequestBuilder.post({ domain: 'block-event-spam.com' });
+
+      const lastEvent = await orchestrator.getLastEvent();
+
+      expect(lastEvent).toStrictEqual({
+        id: lastEvent.id,
+        type: 'block:email_domain',
+        originator_user_id: privilegedUser.id,
+        originator_ip: '127.0.0.1',
+        created_at: lastEvent.created_at,
+        metadata: {
+          domain: 'block-event-spam.com',
+        },
+      });
+
+      expect(uuidVersion(lastEvent.id)).toBe(4);
+      expect(Date.parse(lastEvent.created_at)).not.toBeNaN();
+    });
+
+    test('Create "unblock:email_domain" event', async () => {
+      await blockedEmailDomain.block('unblock-event-spam.com');
+
+      const blockedEmailDomainsRequestBuilder = new RequestBuilder('/api/v1/moderations/blocked_email_domains');
+      const privilegedUser = await blockedEmailDomainsRequestBuilder.buildUser({ with: ['ban:user'] });
+
+      await blockedEmailDomainsRequestBuilder.delete('/unblock-event-spam.com');
+
+      const lastEvent = await orchestrator.getLastEvent();
+
+      expect(lastEvent).toStrictEqual({
+        id: lastEvent.id,
+        type: 'unblock:email_domain',
+        originator_user_id: privilegedUser.id,
+        originator_ip: '127.0.0.1',
+        created_at: lastEvent.created_at,
+        metadata: {
+          domain: 'unblock-event-spam.com',
         },
       });
 

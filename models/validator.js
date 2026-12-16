@@ -149,6 +149,21 @@ const schemas = {
     });
   },
 
+  domain: function () {
+    return Joi.object({
+      // O e-mail tem no máximo 254 caracteres. Tirando o `@` e ao menos 1 caractere antes dele, sobram 252.
+      domain: Joi.string()
+        .trim()
+        .lowercase()
+        .max(252)
+        .domain()
+        .when('$required.domain', { is: 'required', then: Joi.required() })
+        .messages({
+          'string.domain': '{#label} deve conter um domínio válido.',
+        }),
+    });
+  },
+
   password: function () {
     return Joi.object({
       // Why 72 in max length? https://security.stackexchange.com/a/39851
@@ -624,6 +639,8 @@ const schemas = {
           'create:user',
           'update:user',
           'ban:user',
+          'block:email_domain',
+          'unblock:email_domain',
           'create:content:text_root',
           'create:content:text_child',
           'update:content:text_root',
@@ -666,6 +683,12 @@ const schemas = {
               old: Joi.string().required(),
               new: Joi.string().required(),
             }),
+          }),
+        },
+        {
+          is: Joi.string().valid('block:email_domain', 'unblock:email_domain'),
+          then: Joi.object({
+            domain: Joi.string().required(),
           }),
         },
         {
