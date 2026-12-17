@@ -686,6 +686,14 @@ const schemas = {
           }),
         },
         {
+          is: 'ban:user',
+          then: Joi.object({
+            ban_type: schemas.ban_type().extract('ban_type').required(),
+            user_id: schemas.uuidV4().required(),
+            blocked_email_domain: Joi.string(),
+          }),
+        },
+        {
           is: Joi.string().valid('block:email_domain', 'unblock:email_domain'),
           then: Joi.object({
             domain: Joi.string().required(),

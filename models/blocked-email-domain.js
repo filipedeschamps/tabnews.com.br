@@ -134,6 +134,7 @@ async function unblock(domain, options = {}) {
 }
 
 export default Object.freeze({
+  extractDomain,
   findAllWithPagination,
   block,
   unblock,

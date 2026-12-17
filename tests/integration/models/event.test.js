@@ -36,6 +36,35 @@ describe('models/event', () => {
       expect(uuidVersion(lastEvent.id)).toBe(4);
       expect(Date.parse(lastEvent.created_at)).not.toBeNaN();
     });
+
+    test('Create "ban:user" event for a blocked email domain', async () => {
+      await blockedEmailDomain.block('blocked-spam.com');
+
+      const usersRequestBuilder = new RequestBuilder('/api/v1/users');
+      const { responseBody: createUserResponseBody } = await usersRequestBuilder.post({
+        username: 'blockedDomainUser',
+        email: 'user@blocked-spam.com',
+        password: 'validpassword',
+      });
+
+      const lastEvent = await orchestrator.getLastEvent();
+
+      expect(lastEvent).toStrictEqual({
+        id: lastEvent.id,
+        type: 'ban:user',
+        originator_user_id: null,
+        originator_ip: null,
+        created_at: lastEvent.created_at,
+        metadata: {
+          ban_type: 'nuke',
+          user_id: createUserResponseBody.id,
+          blocked_email_domain: 'blocked-spam.com',
+        },
+      });
+
+      expect(uuidVersion(lastEvent.id)).toBe(4);
+      expect(Date.parse(lastEvent.created_at)).not.toBeNaN();
+    });
   });
 
   test('Create "update:user" event for password update', async () => {
