@@ -24,6 +24,25 @@ function isSafe(emailOrDomain) {
   return SAFE_EMAIL_DOMAINS.includes(extractDomain(emailOrDomain));
 }
 
+async function isBlocked(emailOrDomain, options = {}) {
+  const query = {
+    text: `
+      SELECT
+        1
+      FROM
+        blocked_email_domains
+      WHERE
+        domain = $1
+      LIMIT
+        1
+    ;`,
+    values: [extractDomain(emailOrDomain)],
+  };
+
+  const results = await database.query(query, options);
+  return results.rowCount > 0;
+}
+
 async function findAllWithPagination(values) {
   const offset = (values.page - 1) * values.per_page;
 
@@ -135,6 +154,8 @@ async function unblock(domain, options = {}) {
 
 export default Object.freeze({
   extractDomain,
+  isSafe,
+  isBlocked,
   findAllWithPagination,
   block,
   unblock,

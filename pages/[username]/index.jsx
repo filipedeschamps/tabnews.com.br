@@ -369,7 +369,11 @@ function OptionsMenu({ canUpdate, isAuthenticatedUser, onNuke, setGlobalMessageO
     const responseBody = await response.json();
 
     if (response.status === 200) {
-      onNuke(responseBody);
+      // O domínio não pode ir para o cache do perfil.
+      const { blockable_email_domain: blockableEmailDomain, ...nukedUser } = responseBody;
+      onNuke(nukedUser);
+
+      if (blockableEmailDomain) await handleBlockEmailDomain(blockableEmailDomain);
       return;
     }
 
@@ -377,6 +381,34 @@ function OptionsMenu({ canUpdate, isAuthenticatedUser, onNuke, setGlobalMessageO
       type: 'danger',
       position: 'main',
       text: createErrorMessage(responseBody),
+    });
+  }
+
+  async function handleBlockEmailDomain(domain) {
+    // Fake delay to avoid multiple accidental clicks
+    await new Promise((r) => setTimeout(r, 1000));
+
+    const confirmBlock = await confirm({
+      title: 'Bloquear domínio de e-mail',
+      content: `Deseja bloquear também o domínio "${domain}"? Novos cadastros com ele serão banidos automaticamente.`,
+    });
+
+    if (!confirmBlock) return;
+
+    const response = await fetch('/api/v1/moderations/blocked_email_domains', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ domain }),
+    });
+
+    const responseBody = await response.json();
+
+    setGlobalMessageObject({
+      type: response.status === 201 ? 'success' : 'danger',
+      position: 'main',
+      text: response.status === 201 ? `Domínio "${domain}" bloqueado.` : createErrorMessage(responseBody),
     });
   }
 
