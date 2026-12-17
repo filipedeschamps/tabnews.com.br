@@ -340,6 +340,7 @@ function OptionsMenu({ canUpdate, isAuthenticatedUser, onNuke, setGlobalMessageO
     const confirmDelete1 = await confirm({
       title: `Atenção: Você está realizando um Nuke!`,
       content: `Deseja banir o usuário "${userFound.username}" e desfazer todas as suas ações?`,
+      confirmButtonType: 'danger',
     });
 
     if (!confirmDelete1) return;
@@ -350,6 +351,7 @@ function OptionsMenu({ canUpdate, isAuthenticatedUser, onNuke, setGlobalMessageO
     const confirmDelete2 = await confirm({
       title: `Nuke em "${userFound.username}"`,
       content: `Confirme novamente esta operação.`,
+      confirmButtonType: 'danger',
     });
 
     if (!confirmDelete2) return;
@@ -391,6 +393,7 @@ function OptionsMenu({ canUpdate, isAuthenticatedUser, onNuke, setGlobalMessageO
     const confirmBlock = await confirm({
       title: 'Bloquear domínio de e-mail',
       content: `Deseja bloquear também o domínio "${domain}"? Novos cadastros com ele serão banidos automaticamente.`,
+      confirmButtonType: 'danger',
     });
 
     if (!confirmBlock) return;
