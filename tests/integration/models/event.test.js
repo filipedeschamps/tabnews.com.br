@@ -47,14 +47,18 @@ describe('models/event', () => {
         password: 'validpassword',
       });
 
-      const lastEvent = await orchestrator.getLastEvent();
+      // Criado na mesma transaction do `create:user`, com o mesmo `created_at`.
+      const events = await orchestrator.getAllEvents();
+      const banEvent = events.find(
+        ({ type, metadata }) => type === 'ban:user' && metadata.user_id === createUserResponseBody.id,
+      );
 
-      expect(lastEvent).toStrictEqual({
-        id: lastEvent.id,
+      expect(banEvent).toStrictEqual({
+        id: banEvent.id,
         type: 'ban:user',
         originator_user_id: null,
         originator_ip: null,
-        created_at: lastEvent.created_at,
+        created_at: banEvent.created_at,
         metadata: {
           ban_type: 'nuke',
           user_id: createUserResponseBody.id,
@@ -62,8 +66,8 @@ describe('models/event', () => {
         },
       });
 
-      expect(uuidVersion(lastEvent.id)).toBe(4);
-      expect(Date.parse(lastEvent.created_at)).not.toBeNaN();
+      expect(uuidVersion(banEvent.id)).toBe(4);
+      expect(Date.parse(banEvent.created_at)).not.toBeNaN();
     });
   });
 

@@ -228,10 +228,10 @@ async function findOneById(userId, options = {}) {
   return results.rows[0];
 }
 
-async function create(postedUserData) {
+async function create(postedUserData, options = {}) {
   const validUserData = validatePostSchema(postedUserData);
-  await validateUniqueUser(validUserData);
-  await deleteExpiredUsers(validUserData);
+  await validateUniqueUser(validUserData, { transaction: options.transaction });
+  await deleteExpiredUsers(validUserData, { transaction: options.transaction });
   await hashPasswordInObject(validUserData);
 
   validUserData.features = ['read:activation_token'];
@@ -252,7 +252,7 @@ async function create(postedUserData) {
       values: [validUserData.username, validUserData.email, validUserData.password, validUserData.features],
     };
 
-    const results = await database.query(query);
+    const results = await database.query(query, { transaction: options.transaction });
     const newUser = results.rows[0];
 
     newUser.tabcoins = 0;

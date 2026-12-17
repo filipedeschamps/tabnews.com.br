@@ -74,80 +74,80 @@ async function postHandler(request, response) {
   const insecureInputValues = request.body;
   const secureInputValues = authorization.filterInput(userTryingToCreate, 'create:user', insecureInputValues);
 
-  // Antes de criar o usuário, para uma falha aqui não deixar o cadastro pela metade.
-  const isEmailDomainBlocked = await blockedEmailDomain.isBlocked(secureInputValues.email);
+  const transaction = await database.transaction();
 
   let newUser;
-  try {
-    newUser = await user.create(secureInputValues);
+  let activationToken;
 
-    await event.create({
-      type: 'create:user',
-      originator_user_id: request.context.user.id || newUser.id,
-      originator_ip: request.context.clientIp,
-      metadata: {
-        id: newUser.id,
+  try {
+    await transaction.query('BEGIN');
+
+    const isEmailDomainBlocked = await blockedEmailDomain.isBlocked(secureInputValues.email, { transaction });
+
+    newUser = await user.create(secureInputValues, { transaction });
+
+    await event.create(
+      {
+        type: 'create:user',
+        originator_user_id: request.context.user.id || newUser.id,
+        originator_ip: request.context.clientIp,
+        metadata: {
+          id: newUser.id,
+        },
       },
-    });
+      { transaction },
+    );
 
     if (isEmailDomainBlocked) {
-      await nukeUserFromBlockedEmailDomain(newUser);
+      const nukeEvent = await event.create(
+        {
+          type: 'ban:user',
+          originator_user_id: null,
+          metadata: {
+            ban_type: 'nuke',
+            user_id: newUser.id,
+            blocked_email_domain: blockedEmailDomain.extractDomain(newUser.email),
+          },
+        },
+        { transaction },
+      );
+
+      await ban.nuke(newUser.id, {
+        event: nukeEvent,
+        transaction,
+      });
     } else {
-      await activation.createAndSendActivationEmail(newUser);
+      activationToken = await activation.create(newUser, { transaction });
     }
+
+    await transaction.query('COMMIT');
   } catch (error) {
-    if (error instanceof ValidationError && error.key === 'email') {
-      const now = new Date();
-      newUser = {
-        id: uuidV4(),
-        username: secureInputValues.username,
-        description: secureInputValues.description || '',
-        features: ['read:activation_token'],
-        tabcoins: 0,
-        tabcash: 0,
-        created_at: now,
-        updated_at: now,
-      };
-    } else {
-      throw error;
-    }
+    await transaction.query('ROLLBACK');
+
+    if (!(error instanceof ValidationError && error.key === 'email')) throw error;
+
+    const now = new Date();
+    newUser = {
+      id: uuidV4(),
+      username: secureInputValues.username,
+      description: secureInputValues.description || '',
+      features: ['read:activation_token'],
+      tabcoins: 0,
+      tabcash: 0,
+      created_at: now,
+      updated_at: now,
+    };
+  } finally {
+    await transaction.release();
+  }
+
+  // Só depois do COMMIT, para não enviar o link de um token desfeito.
+  if (activationToken) {
+    await activation.sendEmailToUser(newUser, activationToken.id);
   }
 
   // Sempre o `newUser` de antes do ban: a resposta não pode revelar o bloqueio.
   const secureOutputValues = authorization.filterOutput(newUser, 'read:user', newUser);
 
   return response.status(201).json(secureOutputValues);
-}
-
-async function nukeUserFromBlockedEmailDomain(newUser) {
-  const transaction = await database.transaction();
-
-  try {
-    await transaction.query('BEGIN');
-
-    const currentEvent = await event.create(
-      {
-        type: 'ban:user',
-        originator_user_id: null,
-        metadata: {
-          ban_type: 'nuke',
-          user_id: newUser.id,
-          blocked_email_domain: blockedEmailDomain.extractDomain(newUser.email),
-        },
-      },
-      { transaction },
-    );
-
-    await ban.nuke(newUser.id, {
-      event: currentEvent,
-      transaction,
-    });
-
-    await transaction.query('COMMIT');
-  } catch (error) {
-    await transaction.query('ROLLBACK');
-    throw error;
-  } finally {
-    await transaction.release();
-  }
 }
