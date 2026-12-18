@@ -31,10 +31,6 @@
   max-width: 100%;
 }
 
-.Spinner {
-  align-self: center;
-}
-
 /* Largura natural: as colunas ficam alinhadas sem afastar o botão do domínio. */
 .List {
   display: grid;

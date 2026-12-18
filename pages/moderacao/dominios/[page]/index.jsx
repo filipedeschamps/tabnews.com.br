@@ -1,6 +1,6 @@
 import { useRouter } from 'next/router';
 import parseLinkHeader from 'parse-link-header';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 
 import {
@@ -13,7 +13,7 @@ import {
   IconButton,
   Pagination,
   PastTime,
-  Spinner,
+  SkeletonLoader,
   TextInput,
   useConfirm,
 } from '@/TabNewsUI';
@@ -127,7 +127,7 @@ export default function BlockedEmailDomainsPage() {
 
         {globalMessageObject && <Flash variant={globalMessageObject.type}>{globalMessageObject.text}</Flash>}
 
-        {!hasLoaded && <Spinner className={classes.Spinner} />}
+        {!hasLoaded && <DomainListLoading />}
 
         {hasLoaded && domainList.length === 0 && !isPastLastPage && (
           <EmptyState title="Nenhum domínio bloqueado" icon={CircleSlashIcon} />
@@ -165,6 +165,32 @@ export default function BlockedEmailDomainsPage() {
         )}
       </div>
     </DefaultLayout>
+  );
+}
+
+function DomainListLoading() {
+  const itemHeight = 30;
+  const textHeight = 16;
+  const textY = (itemHeight - textHeight) / 2;
+  const domainWidths = [150, 110, 180, 130, 160];
+
+  return (
+    <SkeletonLoader
+      title="Carregando domínios..."
+      style={{ height: `${domainWidths.length * itemHeight}px`, width: '100%' }}
+      uniqueKey="blocked-email-domain-list-loading">
+      {domainWidths.map((domainWidth, index) => {
+        const y = index * itemHeight + textY;
+
+        return (
+          <Fragment key={index}>
+            <rect x="0" y={y + 2} rx="4" ry="4" width="14" height="12" />
+            <rect x="26" y={y} rx="5" ry="5" width={domainWidth} height={textHeight} />
+            <rect x={domainWidth + 38} y={y + 2} rx="4" ry="4" width="64" height="12" />
+          </Fragment>
+        );
+      })}
+    </SkeletonLoader>
   );
 }
 
