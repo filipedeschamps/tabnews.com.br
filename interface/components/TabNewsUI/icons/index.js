@@ -18,6 +18,7 @@ export {
   LinkExternalIcon,
   LinkIcon,
   ListUnorderedIcon,
+  MentionIcon,
   MoonIcon,
   PencilIcon,
   PersonIcon,
@@ -30,5 +31,6 @@ export {
   ThreeBarsIcon,
   TrashIcon,
   UnfoldIcon,
+  XIcon,
   XCircleFillIcon,
 } from '@primer/octicons-react';

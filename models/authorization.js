@@ -181,6 +181,22 @@ function filterOutput(user, feature, output) {
     }));
   }
 
+  if (feature === 'read:blocked_email_domain') {
+    filteredOutputValues = {
+      id: output.id,
+      domain: output.domain,
+      created_at: output.created_at,
+    };
+  }
+
+  if (feature === 'read:blocked_email_domain:list') {
+    filteredOutputValues = output.map((blockedDomain) => ({
+      id: blockedDomain.id,
+      domain: blockedDomain.domain,
+      created_at: blockedDomain.created_at,
+    }));
+  }
+
   if (feature === 'read:activation_token') {
     filteredOutputValues = {
       id: output.id,

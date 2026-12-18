@@ -1,5 +1,6 @@
 import { version as uuidVersion } from 'uuid';
 
+import blockedEmailDomain from 'models/blocked-email-domain.js';
 import { relevantBody } from 'tests/constants-for-tests';
 import orchestrator from 'tests/orchestrator.js';
 
@@ -616,6 +617,101 @@ describe('DELETE /api/v1/users/[username]', () => {
       expect(uuidVersion(nuke2ResponseBody.error_id)).toBe(4);
       expect(uuidVersion(nuke2ResponseBody.request_id)).toBe(4);
       expect(nuke2ResponseBody.key).toBe('username');
+    });
+  });
+
+  describe('User with "ban:user" feature nuking users with different email domains', () => {
+    let firstUserSession;
+
+    beforeAll(async () => {
+      const firstUser = await orchestrator.createUser();
+      await orchestrator.activateUser(firstUser);
+      await orchestrator.addFeaturesToUser(firstUser, ['ban:user']);
+      firstUserSession = await orchestrator.createSession(firstUser);
+    });
+
+    test('Nuking an user with a blockable email domain', async () => {
+      const secondUser = await orchestrator.createUser({ email: 'spammer@Blockable-Spam.com' });
+
+      const response = await fetch(`${orchestrator.webserverUrl}/api/v1/users/${secondUser.username}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          cookie: `session_id=${firstUserSession.token}`,
+        },
+        body: JSON.stringify({
+          ban_type: 'nuke',
+        }),
+      });
+
+      const responseBody = await response.json();
+
+      expect.soft(response.status).toBe(200);
+      expect(responseBody).toStrictEqual({
+        id: secondUser.id,
+        username: secondUser.username,
+        description: secondUser.description,
+        features: ['nuked'],
+        created_at: secondUser.created_at.toISOString(),
+        updated_at: responseBody.updated_at,
+        blockable_email_domain: 'blockable-spam.com',
+      });
+      expect(await blockedEmailDomain.isBlocked('blockable-spam.com')).toBe(false);
+    });
+
+    test('Nuking an user with a safe email domain', async () => {
+      const secondUser = await orchestrator.createUser({ email: 'spammer@gmail.com' });
+
+      const response = await fetch(`${orchestrator.webserverUrl}/api/v1/users/${secondUser.username}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          cookie: `session_id=${firstUserSession.token}`,
+        },
+        body: JSON.stringify({
+          ban_type: 'nuke',
+        }),
+      });
+
+      const responseBody = await response.json();
+
+      expect.soft(response.status).toBe(200);
+      expect(responseBody).toStrictEqual({
+        id: secondUser.id,
+        username: secondUser.username,
+        description: secondUser.description,
+        features: ['nuked'],
+        created_at: secondUser.created_at.toISOString(),
+        updated_at: responseBody.updated_at,
+      });
+    });
+
+    test('Nuking an user with an email domain already blocked', async () => {
+      await blockedEmailDomain.block('already-blocked-spam.com');
+      const secondUser = await orchestrator.createUser({ email: 'spammer@already-blocked-spam.com' });
+
+      const response = await fetch(`${orchestrator.webserverUrl}/api/v1/users/${secondUser.username}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          cookie: `session_id=${firstUserSession.token}`,
+        },
+        body: JSON.stringify({
+          ban_type: 'nuke',
+        }),
+      });
+
+      const responseBody = await response.json();
+
+      expect.soft(response.status).toBe(200);
+      expect(responseBody).toStrictEqual({
+        id: secondUser.id,
+        username: secondUser.username,
+        description: secondUser.description,
+        features: ['nuked'],
+        created_at: secondUser.created_at.toISOString(),
+        updated_at: responseBody.updated_at,
+      });
     });
   });
 });

@@ -1,0 +1,78 @@
+.Wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+.Header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.Title {
+  margin: 0;
+}
+
+.Description {
+  margin: 0;
+}
+
+.Form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.FormControl {
+  width: 16rem;
+  max-width: 100%;
+}
+
+/* Largura natural: as colunas ficam alinhadas sem afastar o botão do domínio. */
+.List {
+  display: grid;
+  grid-template-columns: min-content minmax(0, max-content) max-content min-content;
+  justify-content: start;
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0.125rem;
+  padding: 0;
+  margin: 0;
+}
+
+.Item {
+  display: contents;
+}
+
+.Item::before {
+  content: counter(list-item) '.';
+  counter-increment: list-item;
+  font-size: var(--text-body-size-small);
+  color: var(--fgColor-muted);
+  text-align: right;
+}
+
+.Domain {
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.At {
+  color: var(--fgColor-muted);
+}
+
+.Metadata {
+  font-size: var(--text-body-size-small);
+  color: var(--fgColor-muted);
+}
+
+.Unblock {
+  color: var(--fgColor-muted);
+}
+
+.Unblock:hover {
+  color: var(--fgColor-danger);
+}

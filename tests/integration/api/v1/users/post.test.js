@@ -1,5 +1,7 @@
 import { version as uuidVersion } from 'uuid';
 
+import database from 'infra/database.js';
+import blockedEmailDomain from 'models/blocked-email-domain.js';
 import password from 'models/password.js';
 import user from 'models/user.js';
 import orchestrator from 'tests/orchestrator.js';
@@ -1240,6 +1242,92 @@ describe('POST /api/v1/users', () => {
 
         await expect(user.findOneById(firstResponseBody.id)).resolves.not.toThrow();
         await expect(user.findOneById(secondResponseBody.id)).resolves.not.toThrow();
+      });
+    });
+
+    describe('With a blocked email domain', () => {
+      beforeAll(async () => {
+        await blockedEmailDomain.block('blocked-spam.com');
+      });
+
+      beforeEach(async () => {
+        await orchestrator.deleteAllEmails();
+      });
+
+      test('Should respond as a normal sign up, but ban the user and send no email', async () => {
+        const { response, responseBody } = await usersRequestBuilder.post({
+          username: 'blockedDomainUser',
+          email: 'user@blocked-spam.com',
+          password: 'validpassword',
+        });
+
+        expect.soft(response.status).toBe(201);
+        expect(responseBody).toStrictEqual({
+          id: responseBody.id,
+          username: 'blockedDomainUser',
+          description: '',
+          features: ['read:activation_token'],
+          tabcoins: 0,
+          tabcash: 0,
+          created_at: responseBody.created_at,
+          updated_at: responseBody.updated_at,
+        });
+
+        const userInDatabase = await user.findOneById(responseBody.id);
+        expect(userInDatabase.features).toStrictEqual(['nuked']);
+
+        const activationTokens = await database.query({
+          text: 'SELECT * FROM activate_account_tokens WHERE user_id = $1;',
+          values: [responseBody.id],
+        });
+        expect(activationTokens.rowCount).toBe(0);
+        expect(await orchestrator.hasEmailsAfterDelay(500)).toBe(false);
+      });
+
+      test('Should also ban an email with uppercase letters', async () => {
+        const { response, responseBody } = await usersRequestBuilder.post({
+          username: 'blockedDomainCaps',
+          email: 'Caps@BLOCKED-Spam.com',
+          password: 'validpassword',
+        });
+
+        expect.soft(response.status).toBe(201);
+        expect(responseBody).toStrictEqual({
+          id: responseBody.id,
+          username: 'blockedDomainCaps',
+          description: '',
+          features: ['read:activation_token'],
+          tabcoins: 0,
+          tabcash: 0,
+          created_at: responseBody.created_at,
+          updated_at: responseBody.updated_at,
+        });
+
+        const userInDatabase = await user.findOneById(responseBody.id);
+        expect(userInDatabase.features).toStrictEqual(['nuked']);
+        expect(await orchestrator.hasEmailsAfterDelay(500)).toBe(false);
+      });
+
+      test.each([
+        ['a subdomain', 'subdomainUser', 'user@mail.blocked-spam.com'],
+        ['a similar domain', 'similarDomainUser', 'user@not-blocked-spam.com'],
+      ])('Should not ban %s', async (_, username, email) => {
+        const { response, responseBody } = await usersRequestBuilder.post({
+          username,
+          email,
+          password: 'validpassword',
+        });
+
+        expect.soft(response.status).toBe(201);
+
+        const userInDatabase = await user.findOneById(responseBody.id);
+        expect(userInDatabase.features).toStrictEqual(['read:activation_token']);
+        const activationTokens = await database.query({
+          text: 'SELECT * FROM activate_account_tokens WHERE user_id = $1;',
+          values: [responseBody.id],
+        });
+        expect(activationTokens.rowCount).toBe(1);
+        await orchestrator.waitForFirstEmail();
       });
     });
   });

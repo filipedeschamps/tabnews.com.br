@@ -11,14 +11,14 @@ async function createAndSendActivationEmail(user) {
   await sendEmailToUser(user, tokenObject.id);
 }
 
-async function create(user) {
+async function create(user, options = {}) {
   const query = {
     text: `INSERT INTO activate_account_tokens (user_id, expires_at, email)
            VALUES($1, now() + interval '15 minutes', $2) RETURNING *;`,
     values: [user.id, user.email],
   };
 
-  const results = await database.query(query);
+  const results = await database.query(query, options);
   return results.rows[0];
 }
 
@@ -210,6 +210,7 @@ async function update(tokenId, tokenBody) {
 export default Object.freeze({
   create,
   createAndSendActivationEmail,
+  sendEmailToUser,
   findOneTokenByUserId,
   getActivationApiEndpoint,
   getActivationPageEndpoint,

@@ -5,6 +5,7 @@ import database from 'infra/database.js';
 import authentication from 'models/authentication.js';
 import authorization from 'models/authorization.js';
 import ban from 'models/ban.js';
+import blockedEmailDomain from 'models/blocked-email-domain.js';
 import cacheControl from 'models/cache-control';
 import controller from 'models/controller.js';
 import event from 'models/event.js';
@@ -238,5 +239,20 @@ async function deleteHandler(request, response) {
 
   const secureOutputValues = authorization.filterOutput(userTryingToDelete, 'read:user', nukedUser);
 
+  const blockableEmailDomain = await getBlockableEmailDomain(targetUser);
+
+  if (blockableEmailDomain) {
+    secureOutputValues.blockable_email_domain = blockableEmailDomain;
+  }
+
   return response.status(200).json(secureOutputValues);
+}
+
+// Só o domínio, nunca o e-mail. Sem o campo, a interface não oferece o bloqueio.
+async function getBlockableEmailDomain(targetUser) {
+  const domain = blockedEmailDomain.extractDomain(targetUser.email);
+
+  if (blockedEmailDomain.isSafe(domain) || (await blockedEmailDomain.isBlocked(domain))) return;
+
+  return domain;
 }

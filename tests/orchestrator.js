@@ -531,6 +531,11 @@ async function updateRewardedAt(userId, rewardedAt) {
   return await database.query(query);
 }
 
+async function getAllEvents() {
+  const results = await database.query('SELECT * FROM events ORDER BY created_at;');
+  return results.rows;
+}
+
 async function getLastEvent() {
   const results = await database.query('SELECT * FROM events ORDER BY created_at DESC LIMIT 1;');
   return results.rows[0];
@@ -566,6 +571,7 @@ const orchestrator = {
   deleteAllEmails,
   dropAllTables,
   findSessionByToken,
+  getAllEvents,
   getEmails,
   getLastEvent,
   hasEmailsAfterDelay,

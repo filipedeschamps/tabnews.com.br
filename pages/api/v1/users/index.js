@@ -2,9 +2,12 @@ import { createRouter } from 'next-connect';
 import { randomUUID as uuidV4 } from 'node:crypto';
 
 import { ValidationError } from 'errors';
+import database from 'infra/database.js';
 import activation from 'models/activation.js';
 import authentication from 'models/authentication.js';
 import authorization from 'models/authorization.js';
+import ban from 'models/ban.js';
+import blockedEmailDomain from 'models/blocked-email-domain.js';
 import cacheControl from 'models/cache-control';
 import controller from 'models/controller.js';
 import event from 'models/event.js';
@@ -71,38 +74,79 @@ async function postHandler(request, response) {
   const insecureInputValues = request.body;
   const secureInputValues = authorization.filterInput(userTryingToCreate, 'create:user', insecureInputValues);
 
+  const transaction = await database.transaction();
+
   let newUser;
+  let activationToken;
+
   try {
-    newUser = await user.create(secureInputValues);
+    await transaction.query('BEGIN');
 
-    await event.create({
-      type: 'create:user',
-      originator_user_id: request.context.user.id || newUser.id,
-      originator_ip: request.context.clientIp,
-      metadata: {
-        id: newUser.id,
+    const isEmailDomainBlocked = await blockedEmailDomain.isBlocked(secureInputValues.email, { transaction });
+
+    newUser = await user.create(secureInputValues, { transaction });
+
+    await event.create(
+      {
+        type: 'create:user',
+        originator_user_id: request.context.user.id || newUser.id,
+        originator_ip: request.context.clientIp,
+        metadata: {
+          id: newUser.id,
+        },
       },
-    });
+      { transaction },
+    );
 
-    await activation.createAndSendActivationEmail(newUser);
-  } catch (error) {
-    if (error instanceof ValidationError && error.key === 'email') {
-      const now = new Date();
-      newUser = {
-        id: uuidV4(),
-        username: secureInputValues.username,
-        description: secureInputValues.description || '',
-        features: ['read:activation_token'],
-        tabcoins: 0,
-        tabcash: 0,
-        created_at: now,
-        updated_at: now,
-      };
+    if (isEmailDomainBlocked) {
+      const nukeEvent = await event.create(
+        {
+          type: 'ban:user',
+          originator_user_id: null,
+          metadata: {
+            ban_type: 'nuke',
+            user_id: newUser.id,
+            blocked_email_domain: blockedEmailDomain.extractDomain(newUser.email),
+          },
+        },
+        { transaction },
+      );
+
+      await ban.nuke(newUser.id, {
+        event: nukeEvent,
+        transaction,
+      });
     } else {
-      throw error;
+      activationToken = await activation.create(newUser, { transaction });
     }
+
+    await transaction.query('COMMIT');
+  } catch (error) {
+    await transaction.query('ROLLBACK');
+
+    if (!(error instanceof ValidationError && error.key === 'email')) throw error;
+
+    const now = new Date();
+    newUser = {
+      id: uuidV4(),
+      username: secureInputValues.username,
+      description: secureInputValues.description || '',
+      features: ['read:activation_token'],
+      tabcoins: 0,
+      tabcash: 0,
+      created_at: now,
+      updated_at: now,
+    };
+  } finally {
+    await transaction.release();
   }
 
+  // Só depois do COMMIT, para não enviar o link de um token desfeito.
+  if (activationToken) {
+    await activation.sendEmailToUser(newUser, activationToken.id);
+  }
+
+  // Sempre o `newUser` de antes do ban: a resposta não pode revelar o bloqueio.
   const secureOutputValues = authorization.filterOutput(newUser, 'read:user', newUser);
 
   return response.status(201).json(secureOutputValues);

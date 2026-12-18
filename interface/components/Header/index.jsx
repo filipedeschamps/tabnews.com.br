@@ -22,6 +22,7 @@ import {
   CgTab,
   GearIcon,
   ListUnorderedIcon,
+  MentionIcon,
   PersonIcon,
   PlusIcon,
   SignOutIcon,
@@ -41,6 +42,7 @@ export default function HeaderComponent() {
   const loginUrl = user ? '/login' : getLoginUrl(asPath);
 
   const canListUsers = user?.features.includes('read:user:list');
+  const canBlockEmailDomains = user?.features.includes('ban:user');
 
   return (
     <PrimerHeader as="header" id="header" className={classes.Wrapper}>
@@ -141,14 +143,24 @@ export default function HeaderComponent() {
                     <Truncate>{user.username}</Truncate>
                   </NavItem>
 
-                  {canListUsers && (
+                  {(canListUsers || canBlockEmailDomains) && (
                     <NavList.Group>
-                      <NavItem href="/moderacao/usuarios/1">
-                        <NavList.LeadingVisual>
-                          <ListUnorderedIcon />
-                        </NavList.LeadingVisual>
-                        Usuários
-                      </NavItem>
+                      {canListUsers && (
+                        <NavItem href="/moderacao/usuarios/1">
+                          <NavList.LeadingVisual>
+                            <ListUnorderedIcon />
+                          </NavList.LeadingVisual>
+                          Usuários
+                        </NavItem>
+                      )}
+                      {canBlockEmailDomains && (
+                        <NavItem href="/moderacao/dominios/1">
+                          <NavList.LeadingVisual>
+                            <MentionIcon />
+                          </NavList.LeadingVisual>
+                          Domínios bloqueados
+                        </NavItem>
+                      )}
                     </NavList.Group>
                   )}
 
