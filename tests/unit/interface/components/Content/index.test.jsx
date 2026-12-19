@@ -10,10 +10,12 @@ vi.mock('interface', async (importOriginal) => ({
 
 vi.mock('next/router', () => ({ useRouter: () => ({ push: () => {}, asPath: '/author/post-slug' }) }));
 
+const { confirm } = vi.hoisted(() => ({ confirm: vi.fn() }));
+
 // Publishing a short body asks for a confirmation, which is mounted outside the React tree.
 vi.mock('@/TabNewsUI', async (importOriginal) => ({
   ...(await importOriginal()),
-  useConfirm: () => vi.fn().mockResolvedValue(true),
+  useConfirm: () => confirm,
 }));
 
 const rootContent = { id: 'post-id', title: 'Post title' };
@@ -34,6 +36,11 @@ beforeAll(() => {
     'fetch',
     vi.fn(() => Promise.resolve(new Response(JSON.stringify(publishedReply), { status: 201 }))),
   );
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  confirm.mockReset().mockResolvedValue(true);
 });
 
 afterAll(() => {
@@ -104,5 +111,87 @@ describe('Content reply box', () => {
     await publishReply();
 
     expect(button('Responder para author')).toBeDisabled();
+  });
+});
+
+describe('Content edit cancellation', () => {
+  const publishedContent = {
+    id: 'post-id',
+    owner_id: 'reader-id',
+    owner_username: 'reader',
+    parent_id: null,
+    slug: 'post-slug',
+    status: 'published',
+    title: 'Título original',
+    body: 'Corpo original',
+    source_url: null,
+  };
+
+  const titleInput = () => screen.getByRole('textbox', { name: /Título/ });
+
+  function changeTitle(value) {
+    fireEvent.change(titleInput(), { target: { value } });
+  }
+
+  function cancel() {
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  }
+
+  function waitForViewMode() {
+    return waitFor(() => expect(screen.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument());
+  }
+
+  it('should not ask for confirmation when nothing was changed', async () => {
+    render(<Content content={publishedContent} mode="edit" />);
+
+    cancel();
+
+    await waitForViewMode();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('should not ask for confirmation when the change was undone', async () => {
+    render(<Content content={publishedContent} mode="edit" />);
+
+    changeTitle('Título alterado');
+    changeTitle(publishedContent.title);
+    cancel();
+
+    await waitForViewMode();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it.each(['Título alterado', ''])('should ask for confirmation when the title was changed to "%s"', async (title) => {
+    render(<Content content={publishedContent} mode="edit" />);
+
+    changeTitle(title);
+    cancel();
+
+    await waitForViewMode();
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it('should ask for confirmation when a changed draft was restored', async () => {
+    localStorage.setItem(
+      'content-edit-post-id',
+      JSON.stringify({ title: publishedContent.title, body: 'Corpo do rascunho', source_url: '' }),
+    );
+    render(<Content content={publishedContent} mode="edit" />);
+
+    cancel();
+
+    await waitForViewMode();
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it('should keep editing when the confirmation is refused', async () => {
+    confirm.mockResolvedValue(false);
+    render(<Content content={publishedContent} mode="edit" />);
+
+    changeTitle('Título alterado');
+    cancel();
+
+    await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+    expect(titleInput()).toHaveValue('Título alterado');
   });
 });
