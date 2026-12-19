@@ -266,12 +266,13 @@ function EditMode({ contentObject, setContentObject, setComponentMode, localStor
   const [globalErrorMessage, setGlobalErrorMessage] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
   const [errorObject, setErrorObject] = useState(undefined);
-  const [newData, setNewData] = useState({
+  const [initialData] = useState({
     title: contentObject?.title || '',
     body: contentObject?.body || '',
     source_url: contentObject?.source_url || '',
     isSponsoredContent: contentObject?.type === 'ad',
   });
+  const [newData, setNewData] = useState(initialData);
   const [titlePlaceholder] = useState(randomTitlePlaceholder);
 
   const confirm = useConfirm();
@@ -461,14 +462,15 @@ function EditMode({ contentObject, setContentObject, setComponentMode, localStor
   );
 
   const handleCancel = useCallback(async () => {
-    const confirmCancel =
-      newData.title || newData.body || newData.source_url
-        ? await confirm({
-            title: 'Tem certeza que deseja sair da edição?',
-            content: 'Os dados não salvos serão perdidos.',
-            confirmButtonType: 'danger',
-          })
-        : true;
+    const hasChanges = ['title', 'body', 'source_url'].some((field) => newData[field] !== initialData[field]);
+
+    const confirmCancel = hasChanges
+      ? await confirm({
+          title: 'Tem certeza que deseja sair da edição?',
+          content: 'Os dados não salvos serão perdidos.',
+          confirmButtonType: 'danger',
+        })
+      : true;
 
     if (!confirmCancel) return;
 
@@ -483,7 +485,7 @@ function EditMode({ contentObject, setContentObject, setComponentMode, localStor
     } else if (router) {
       router.push('/');
     }
-  }, [confirm, contentObject, localStorageKey, newData, router, setComponentMode]);
+  }, [confirm, contentObject, initialData, localStorageKey, newData, router, setComponentMode]);
 
   const onKeyDown = useCallback(
     (event) => {
