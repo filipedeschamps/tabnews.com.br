@@ -1,9 +1,11 @@
 import NextDocument, { Head, Html, Main, NextScript } from 'next/document.js';
 import Script from 'next/script.js';
 
+import { COLOR_MODE_STORAGE_KEY, COLOR_MODES } from './constants/public';
+
 // Script related to `AutoThemeProvider`, which styles `data-no-flash` with `NoFlashGlobalStyle`
-export const noFlashScript = `var m=localStorage.getItem('colorMode');
-if(['auto','night','dark','day','light'].includes(m))document.documentElement.setAttribute('data-no-flash',m)`;
+export const noFlashScript = `var m=localStorage.getItem('${COLOR_MODE_STORAGE_KEY}');
+if(${JSON.stringify(COLOR_MODES)}.includes(m))document.documentElement.setAttribute('data-no-flash',m)`;
 
 let documentConfig = {
   htmlProps: {},

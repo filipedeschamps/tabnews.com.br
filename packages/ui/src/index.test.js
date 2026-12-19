@@ -12,6 +12,7 @@ const exportedByIndex = [
   'Button',
   'Checkbox',
   'COLOR_MODE_COOKIE',
+  'COLOR_MODE_STORAGE_KEY',
   'CounterLabel',
   'Dialog',
   'Flash',

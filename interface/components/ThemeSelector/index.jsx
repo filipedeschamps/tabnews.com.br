@@ -1,3 +1,4 @@
+import { COLOR_MODE_STORAGE_KEY } from '@tabnews/ui';
 import { clsx } from 'clsx';
 
 import { Button, SegmentedControl, useTheme } from '@/TabNewsUI';
@@ -12,7 +13,7 @@ export default function ThemeSelector({ onSelect, as: As = 'div', className, sx,
     const mode = ['dark', 'auto', 'light'][index];
     setColorMode(mode);
     onSelect?.(mode);
-    localStorage.setItem('colorMode', mode);
+    localStorage.setItem(COLOR_MODE_STORAGE_KEY, mode);
   };
 
   return (
@@ -49,7 +50,7 @@ export function ThemeSwitcher({ ...props }) {
   const handleSwitchMode = () => {
     const newMode = isLight ? 'dark' : 'light';
     setColorMode(newMode);
-    localStorage.setItem('colorMode', newMode);
+    localStorage.setItem(COLOR_MODE_STORAGE_KEY, newMode);
   };
 
   return (

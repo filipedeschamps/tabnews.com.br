@@ -1,5 +1,5 @@
 export * from './AutoThemeProvider';
-export { COLOR_MODE_COOKIE } from './constants/public';
+export { COLOR_MODE_COOKIE, COLOR_MODE_STORAGE_KEY } from './constants/public';
 export * from './Dialog';
 export * from './FormField';
 export * from './GoToTopButton';

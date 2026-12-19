@@ -1,14 +1,16 @@
 import { useTheme } from '@primer/react';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 
 import { AutoThemeProvider, NoFlashGlobalStyle } from '.';
-import { ColorModeCookieSync } from './AutoThemeProvider';
+import { ColorModeCookieSync, ColorModeStorageSync } from './AutoThemeProvider';
 
 const COLOR_MODE_COOKIE = 'cm';
+const setColorMode = vi.hoisted(() => vi.fn());
 
 vi.mock('@primer/react', () => ({
   useTheme: vi.fn().mockImplementation(() => ({
     resolvedColorMode: 'light',
+    setColorMode,
     theme: { colorSchemes: { dark: { colors: { canvas: { default: '#0d1117' } } } } },
   })),
 }));
@@ -124,6 +126,45 @@ describe('ui', () => {
       rerender(<ColorModeCookieSync />);
 
       expect(document.cookie).toContain(`${COLOR_MODE_COOKIE}=dark`);
+    });
+  });
+
+  describe('ColorModeStorageSync', () => {
+    const dispatchStorage = (key, newValue) =>
+      act(() => window.dispatchEvent(new StorageEvent('storage', { key, newValue })));
+
+    beforeEach(() => {
+      setColorMode.mockClear();
+      document.documentElement.setAttribute('data-color-mode', 'light');
+    });
+
+    it('applies the color mode changed in another tab', () => {
+      render(<ColorModeStorageSync />);
+
+      dispatchStorage('colorMode', 'dark');
+
+      expect(setColorMode).toHaveBeenCalledExactlyOnceWith('dark');
+      expect(document.documentElement.getAttribute('data-color-mode')).toBe('dark');
+    });
+
+    it('ignores other keys and invalid color modes', () => {
+      render(<ColorModeStorageSync />);
+
+      dispatchStorage('otherKey', 'dark');
+      dispatchStorage('colorMode', 'invalid');
+      dispatchStorage(null, null);
+
+      expect(setColorMode).not.toHaveBeenCalled();
+      expect(document.documentElement.getAttribute('data-color-mode')).toBe('light');
+    });
+
+    it('stops listening after unmount', () => {
+      const { unmount } = render(<ColorModeStorageSync />);
+
+      unmount();
+      dispatchStorage('colorMode', 'dark');
+
+      expect(setColorMode).not.toHaveBeenCalled();
     });
   });
 });
