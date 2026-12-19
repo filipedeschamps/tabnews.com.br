@@ -42,9 +42,10 @@ export function Turnstile() {
       callback: refetchQueue,
       'before-interactive-callback': () => setIsInteractive(true),
       'after-interactive-callback': () => setIsInteractive(false),
+      // Turnstile calls `error-callback` with an error code and the others with no arguments.
       'error-callback': rejectQueue,
-      'unsupported-callback': rejectQueue,
-      'timeout-callback': rejectQueue,
+      'unsupported-callback': () => rejectQueue('Navegador não suportado.'),
+      'timeout-callback': () => rejectQueue('Tempo esgotado para resolver o desafio.'),
     };
 
     window.onloadTurnstileCallback = () => {
@@ -106,7 +107,7 @@ function replaceOriginalFetch() {
       })
         .then(() => (response = originalFetch(...args)))
         .catch((error) => {
-          const errorMessage = typeof error === 'string' ? error : error.message;
+          const errorMessage = error instanceof Error ? error.message : String(error);
           console.warn(`[Turnstile] ${errorMessage}`);
         });
     }
