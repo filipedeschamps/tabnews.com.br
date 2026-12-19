@@ -4,10 +4,11 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { Compartment, EditorSelection, EditorState, Prec, Transaction } from '@codemirror/state';
-import { EditorView, keymap, placeholder as placeholderExtension } from '@codemirror/view';
+import { EditorView, keymap, placeholder as placeholderExtension, tooltips } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
 import { closeTags } from './close-tags.mjs';
+import { emojiCompletion } from './emoji-completion.mjs';
 import { markdownKeymap, markdownLanguage } from './lang-markdown.mjs';
 
 // Where a piece of text has more than one tag, the last rule wins.
@@ -68,6 +69,13 @@ function toCodeMirror6Key(name) {
   return name.replace(/-([A-Z])$/, (_, letter) => `-${letter.toLowerCase()}`);
 }
 
+// The tooltips, such as the list of emojis, go out of the editor, because the `clip-path` of `.bytemd-editor` cuts
+// even the fixed elements inside it. They go where Primer puts its overlays, the `BaseStyles`, inside the element
+// that declares the colors of the theme as variables. The body does not have them.
+function findTooltipParent(element) {
+  return element.closest('[data-portal-root]') ?? element.ownerDocument.body;
+}
+
 function createEditor(element, options) {
   const listeners = { change: [], scroll: [] };
   const extraKeyMaps = [];
@@ -111,6 +119,8 @@ function createEditor(element, options) {
         indentUnit.of(' '.repeat(options.indentUnit)),
         markdownLanguage,
         closeTags,
+        emojiCompletion,
+        tooltips({ parent: findTooltipParent(element) }),
         Prec.high(keymap.of(markdownKeymap)),
         syntaxHighlighting(highlightStyle),
         keyMapCompartment.of(buildKeyMaps()),
