@@ -14,3 +14,19 @@
   width: 100%;
   margin-bottom: var(--base-size-16);
 }
+
+.Flash {
+  width: 100%;
+  margin-bottom: var(--base-size-24);
+}
+
+.FeaturesGroup {
+  display: flex;
+  align-self: center;
+}
+
+.OptionsButton {
+  margin-left: auto;
+  padding-inline: var(--base-size-4);
+  align-self: center;
+}
