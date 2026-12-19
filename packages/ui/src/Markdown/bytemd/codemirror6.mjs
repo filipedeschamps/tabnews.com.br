@@ -58,6 +58,13 @@ const theme = EditorView.theme({
   '.cm-placeholder': {
     color: 'var(--bgColor-muted)',
   },
+  // Safari on iOS zooms into the page when focusing text smaller than 16px. Inside `@media`, `&` would be
+  // replaced by the query itself, so the rule targets `.cm-content`.
+  '@media (max-width: 767px), (pointer: coarse)': {
+    '.cm-content': {
+      fontSize: '16px',
+    },
+  },
 });
 
 function Pos(line, ch) {

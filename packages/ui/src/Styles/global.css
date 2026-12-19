@@ -12,3 +12,33 @@ body,
 [data-color-mode][data-light-theme][data-dark-theme] {
   --underlineNav-borderColor-active: var(--fgColor-accent);
 }
+
+/* Safari on iOS zooms into the page when focusing a field with text smaller than 16px, and Primer uses 14px. */
+@media (max-width: 767px), (pointer: coarse) {
+  /*
+   * `!important` beats the Primer classes that set `font-size: inherit` on the fields, and `max()` keeps the
+   * larger ones, like the `large` `TextInput`. Safari on iOS also gives inputs a vertical padding in `em`, which
+   * Primer does not reset: with the larger text, it leaves too little room in the `large` `TextInput` and cuts
+   * the text, like the password dots.
+   */
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='color'],
+    [type='file'],
+    [type='hidden'],
+    [type='button'],
+    [type='submit'],
+    [type='reset'],
+    [type='image']
+  ) {
+    font-size: max(16px, 1em) !important;
+    padding-block: 0;
+  }
+
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}
