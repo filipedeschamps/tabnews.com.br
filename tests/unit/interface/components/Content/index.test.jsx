@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 
 import Content from 'interface/components/Content';
@@ -193,5 +193,23 @@ describe('Content edit cancellation', () => {
 
     await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
     expect(titleInput()).toHaveValue('Título alterado');
+  });
+
+  it.each([
+    ['title', 'input[name="title"]'],
+    ['markdown editor', '.cm-content'],
+  ])('should handle the `Escape` pressed in the %s, so it does not close the confirmation', async (_, selector) => {
+    render(<Content content={publishedContent} mode="edit" />);
+
+    await waitFor(() => expect(document.querySelector(selector)).toBeInTheDocument());
+    changeTitle('Título alterado');
+
+    const field = document.querySelector(selector);
+    const event = createEvent.keyDown(field, { key: 'Escape' });
+    fireEvent(field, event);
+
+    expect(event.defaultPrevented).toBe(true);
+    await waitForViewMode();
+    expect(confirm).toHaveBeenCalledOnce();
   });
 });

@@ -247,6 +247,7 @@ function DescriptionForm({
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
       handleSubmit(event);
     } else if (event.key === 'Escape') {
+      event.preventDefault();
       handleCancel();
     }
   }
