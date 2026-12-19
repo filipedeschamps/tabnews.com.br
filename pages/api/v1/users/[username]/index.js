@@ -237,22 +237,20 @@ async function deleteHandler(request, response) {
     throw error;
   }
 
-  const secureOutputValues = authorization.filterOutput(userTryingToDelete, 'read:user', nukedUser);
-
-  const blockableEmailDomain = await getBlockableEmailDomain(targetUser);
-
-  if (blockableEmailDomain) {
-    secureOutputValues.blockable_email_domain = blockableEmailDomain;
-  }
+  const secureOutputValues = authorization.filterOutput(userTryingToDelete, 'read:user', {
+    ...nukedUser,
+    email_domain: await getEmailDomain(targetUser),
+  });
 
   return response.status(200).json(secureOutputValues);
 }
 
-// Só o domínio, nunca o e-mail. Sem o campo, a interface não oferece o bloqueio.
-async function getBlockableEmailDomain(targetUser) {
+// Só o domínio, nunca o e-mail. O `status` diz à interface se ela oferece o bloqueio ou explica por que não.
+async function getEmailDomain(targetUser) {
   const domain = blockedEmailDomain.extractDomain(targetUser.email);
 
-  if (blockedEmailDomain.isSafe(domain) || (await blockedEmailDomain.isBlocked(domain))) return;
+  if (blockedEmailDomain.isSafe(domain)) return { domain, status: 'safe' };
+  if (await blockedEmailDomain.isBlocked(domain)) return { domain, status: 'blocked' };
 
-  return domain;
+  return { domain, status: 'blockable' };
 }

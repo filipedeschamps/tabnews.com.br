@@ -149,6 +149,13 @@ function filterOutput(user, feature, output) {
       created_at: output.created_at,
       updated_at: output.updated_at,
     };
+
+    if (output.email_domain && can(user, 'ban:user')) {
+      filteredOutputValues.email_domain = {
+        domain: output.email_domain.domain,
+        status: output.email_domain.status,
+      };
+    }
   }
 
   if (feature === 'read:user:self') {
