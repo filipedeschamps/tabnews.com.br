@@ -110,6 +110,22 @@ describe('ui', () => {
       warn.mockRestore();
     });
 
+    it.each([
+      ['timeout-callback', 'Tempo esgotado para resolver o desafio.'],
+      ['unsupported-callback', 'Navegador não suportado.'],
+    ])('returns the challenged response when `%s` is called without arguments', async (callback, message) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.spyOn(window, 'fetch').mockResolvedValue(challengedResponse());
+      mockTurnstileApi({ onExecute: (options) => options[callback]() });
+      await renderTurnstile();
+
+      const response = await window.fetch('/api/v1/sessions');
+
+      expect(response.status).toBe(403);
+      expect(warn).toHaveBeenCalledWith(`[Turnstile] ${message}`);
+      warn.mockRestore();
+    });
+
     it('describes a request blocked by the firewall in production', async () => {
       helpers.isProduction = true;
       vi.spyOn(window, 'fetch').mockResolvedValue(
