@@ -70,6 +70,15 @@ describe('ui', () => {
       expect(colorMode).toBe('dark');
     });
 
+    it('ignores an invalid cached color mode', () => {
+      localStorage.setItem('colorMode', 'invalid');
+      const { container } = render(<AutoThemeProvider defaultColorMode="dark" />);
+      const colorMode = container.querySelector('[data-testid="ThemeProvider"]').getAttribute('data-test-colormode');
+
+      expect(colorMode).toBe('dark');
+      expect(document.documentElement.getAttribute('data-color-mode')).not.toBe('invalid');
+    });
+
     it('removes data-no-flash attribute after setting color mode', () => {
       vi.useFakeTimers();
       document.documentElement.setAttribute('data-no-flash', 'dark');

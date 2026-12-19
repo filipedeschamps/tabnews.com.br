@@ -13,7 +13,8 @@ export function AutoThemeProvider({ children, defaultColorMode, noFlash = true, 
   const [colorMode, setColorMode] = useState(defaultColorMode === 'dark' ? 'dark' : 'light');
 
   useBrowserLayoutEffect(() => {
-    const cachedColorMode = localStorage.getItem(COLOR_MODE_STORAGE_KEY) || colorMode;
+    const storedColorMode = localStorage.getItem(COLOR_MODE_STORAGE_KEY);
+    const cachedColorMode = COLOR_MODES.includes(storedColorMode) ? storedColorMode : colorMode;
     if (noFlash) removeNoFlashStyle();
     if (cachedColorMode == colorMode) return;
     document.documentElement.setAttribute('data-color-mode', cachedColorMode);
