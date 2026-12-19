@@ -2,7 +2,7 @@
 import { useTheme } from '@primer/react';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
-import { COLOR_MODE_COOKIE } from '../constants/public';
+import { COLOR_MODE_COOKIE, COLOR_MODE_STORAGE_KEY, COLOR_MODES } from '../constants/public';
 import { ThemeProvider } from '../ThemeProvider';
 
 // `noFlashScript` from `_document.jsx` runs before interactive, setting `data-no-flash` to the cached color mode
@@ -13,7 +13,8 @@ export function AutoThemeProvider({ children, defaultColorMode, noFlash = true, 
   const [colorMode, setColorMode] = useState(defaultColorMode === 'dark' ? 'dark' : 'light');
 
   useBrowserLayoutEffect(() => {
-    const cachedColorMode = localStorage.getItem('colorMode') || colorMode;
+    const storedColorMode = localStorage.getItem(COLOR_MODE_STORAGE_KEY);
+    const cachedColorMode = COLOR_MODES.includes(storedColorMode) ? storedColorMode : colorMode;
     if (noFlash) removeNoFlashStyle();
     if (cachedColorMode == colorMode) return;
     document.documentElement.setAttribute('data-color-mode', cachedColorMode);
@@ -24,6 +25,7 @@ export function AutoThemeProvider({ children, defaultColorMode, noFlash = true, 
     <ThemeProvider colorMode={colorMode} {...props}>
       {noFlash && <NoFlashGlobalStyle />}
       <ColorModeCookieSync />
+      <ColorModeStorageSync />
       {children}
     </ThemeProvider>
   );
@@ -55,4 +57,19 @@ export function ColorModeCookieSync() {
   useEffect(() => {
     document.cookie = `${COLOR_MODE_COOKIE}=${resolvedColorMode}; max-age=31536000; path=/`;
   }, [resolvedColorMode]);
+}
+
+// The `storage` event only fires in the other tabs of the same origin, so a theme chosen in one tab reaches the rest.
+// The App Router renders `data-color-mode` on `<html>`, so it's updated along with Primer, as on mount.
+export function ColorModeStorageSync() {
+  const { setColorMode } = useTheme();
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key !== COLOR_MODE_STORAGE_KEY || !COLOR_MODES.includes(event.newValue)) return;
+      document.documentElement.setAttribute('data-color-mode', event.newValue);
+      setColorMode(event.newValue);
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [setColorMode]);
 }

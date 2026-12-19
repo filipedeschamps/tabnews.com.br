@@ -10,7 +10,7 @@ exports[`ui > _document > renders correctly 1`] = `
     strategy="beforeInteractive"
   >
     var m=localStorage.getItem('colorMode');
-if(['auto','night','dark','day','light'].includes(m))document.documentElement.setAttribute('data-no-flash',m)
+if(["auto","night","dark","day","light"].includes(m))document.documentElement.setAttribute('data-no-flash',m)
   </script>
   <script
     data-testid="Next Scripts"
