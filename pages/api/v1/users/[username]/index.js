@@ -237,9 +237,10 @@ async function deleteHandler(request, response) {
     throw error;
   }
 
-  const secureOutputValues = authorization.filterOutput(userTryingToDelete, 'read:user', nukedUser);
-
-  secureOutputValues.email_domain = await getEmailDomain(targetUser);
+  const secureOutputValues = authorization.filterOutput(userTryingToDelete, 'read:user', {
+    ...nukedUser,
+    email_domain: await getEmailDomain(targetUser),
+  });
 
   return response.status(200).json(secureOutputValues);
 }
