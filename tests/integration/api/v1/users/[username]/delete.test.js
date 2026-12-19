@@ -429,6 +429,7 @@ describe('DELETE /api/v1/users/[username]', () => {
         features: ['nuked'],
         created_at: secondUser.created_at.toISOString(),
         updated_at: nukeResponseBody.updated_at,
+        email_domain: expect.any(Object),
       });
 
       // 12) CHECK FIRST USER (POST-BAN)
@@ -592,6 +593,7 @@ describe('DELETE /api/v1/users/[username]', () => {
         features: ['nuked'],
         created_at: secondUser.created_at.toISOString(),
         updated_at: nuke1ResponseBody.updated_at,
+        email_domain: expect.any(Object),
       });
 
       const nuke2Response = await fetch(`${orchestrator.webserverUrl}/api/v1/users/${secondUser.username}`, {
@@ -654,7 +656,7 @@ describe('DELETE /api/v1/users/[username]', () => {
         features: ['nuked'],
         created_at: secondUser.created_at.toISOString(),
         updated_at: responseBody.updated_at,
-        blockable_email_domain: 'blockable-spam.com',
+        email_domain: { domain: 'blockable-spam.com', status: 'blockable' },
       });
       expect(await blockedEmailDomain.isBlocked('blockable-spam.com')).toBe(false);
     });
@@ -683,6 +685,7 @@ describe('DELETE /api/v1/users/[username]', () => {
         features: ['nuked'],
         created_at: secondUser.created_at.toISOString(),
         updated_at: responseBody.updated_at,
+        email_domain: { domain: 'gmail.com', status: 'safe' },
       });
     });
 
@@ -711,6 +714,7 @@ describe('DELETE /api/v1/users/[username]', () => {
         features: ['nuked'],
         created_at: secondUser.created_at.toISOString(),
         updated_at: responseBody.updated_at,
+        email_domain: { domain: 'already-blocked-spam.com', status: 'blocked' },
       });
     });
   });

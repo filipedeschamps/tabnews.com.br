@@ -20,6 +20,28 @@
   margin-bottom: var(--base-size-24);
 }
 
+.EmailDomainBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-8);
+}
+
+.Domain {
+  padding: 0.2em 0.4em;
+  font-family: var(--fontStack-monospace);
+  font-size: 85%;
+  white-space: nowrap;
+  background-color: var(--bgColor-neutral-muted);
+  border-radius: var(--borderRadius-medium);
+}
+
+.EmailDomainBlockError {
+  margin: var(--base-size-8) 0 0;
+  color: var(--fgColor-danger);
+}
+
 .FeaturesGroup {
   display: flex;
   align-self: center;

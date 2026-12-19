@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   ActionList,
   ActionMenu,
+  ButtonWithLoader,
   Flash,
   Heading,
   IconButton,
@@ -28,11 +29,13 @@ function UserHeaderContent({ userFound, onUpdate, rootContentCount, childContent
   const { username } = userFound;
   const [messageObject, setMessageObject] = useState(null);
   const [wasNuked, setWasNuked] = useState(false);
+  const [emailDomain, setEmailDomain] = useState(null);
 
   const isNuked = wasNuked || !!userFound.features?.includes('nuked');
 
-  function handleNuke(nukedUser) {
+  function handleNuke(nukedUser, nukedUserEmailDomain) {
     setWasNuked(true);
+    setEmailDomain(nukedUserEmailDomain);
     onUpdate?.(nukedUser);
   }
 
@@ -57,6 +60,8 @@ function UserHeaderContent({ userFound, onUpdate, rootContentCount, childContent
 
         <OptionsMenu username={username} isNuked={isNuked} onNuke={handleNuke} setMessageObject={setMessageObject} />
       </div>
+
+      {emailDomain && <EmailDomainBlock domain={emailDomain.domain} initialStatus={emailDomain.status} />}
 
       <UnderlineNav aria-label={`Conteúdos de ${username}`} className={classes.Nav}>
         <UnderlineNavItem href={`/${username}`}>Perfil</UnderlineNavItem>
@@ -138,44 +143,14 @@ function OptionsMenu({ username, isNuked, onNuke, setMessageObject }) {
 
     if (response.status === 200) {
       // O domínio não pode ir para o cache do perfil.
-      const { blockable_email_domain: blockableEmailDomain, ...nukedUser } = responseBody;
-      onNuke(nukedUser);
-
-      if (blockableEmailDomain) await handleBlockEmailDomain(blockableEmailDomain);
+      const { email_domain: emailDomain, ...nukedUser } = responseBody;
+      onNuke(nukedUser, emailDomain);
       return;
     }
 
     setMessageObject({
       type: 'danger',
       text: createErrorMessage(responseBody),
-    });
-  }
-
-  async function handleBlockEmailDomain(domain) {
-    // Fake delay to avoid multiple accidental clicks
-    await new Promise((r) => setTimeout(r, 1000));
-
-    const confirmBlock = await confirm({
-      title: 'Bloquear domínio de e-mail',
-      content: `Deseja bloquear também o domínio "${domain}"? Novos cadastros com ele serão banidos automaticamente.`,
-      confirmButtonType: 'danger',
-    });
-
-    if (!confirmBlock) return;
-
-    const response = await fetch('/api/v1/moderations/blocked_email_domains', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ domain }),
-    });
-
-    const responseBody = await response.json();
-
-    setMessageObject({
-      type: response.status === 201 ? 'success' : 'danger',
-      text: response.status === 201 ? `Domínio "${domain}" bloqueado.` : createErrorMessage(responseBody),
     });
   }
 
@@ -214,5 +189,86 @@ function OptionsMenu({ username, isNuked, onNuke, setMessageObject }) {
         </ActionList>
       </ActionMenu.Overlay>
     </ActionMenu>
+  );
+}
+
+function EmailDomainBlock({ domain, initialStatus }) {
+  const [status, setStatus] = useState(initialStatus);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
+
+  async function handleBlock() {
+    setIsLoading(true);
+    setErrorMessage(null);
+
+    try {
+      const response = await fetch('/api/v1/moderations/blocked_email_domains', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ domain }),
+      });
+
+      const responseBody = await response.json();
+
+      if (response.status === 201) {
+        setStatus('justBlocked');
+        return;
+      }
+
+      if (responseBody.error_location_code === 'MODEL:BLOCKED_EMAIL_DOMAIN:BLOCK:ALREADY_BLOCKED') {
+        setStatus('blocked');
+        return;
+      }
+
+      setErrorMessage(createErrorMessage(responseBody));
+    } catch {
+      setErrorMessage('Não foi possível se conectar ao TabNews. Por favor, verifique sua conexão.');
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  if (status === 'justBlocked') {
+    return (
+      <Flash variant="success" className={classes.Flash}>
+        Domínio <code className={classes.Domain}>{domain}</code> bloqueado. Novos cadastros com ele serão banidos
+        automaticamente.
+      </Flash>
+    );
+  }
+
+  if (status === 'blocked') {
+    return (
+      <Flash className={classes.Flash}>
+        O domínio <code className={classes.Domain}>{domain}</code> já está bloqueado. Novos cadastros com ele são
+        banidos automaticamente.
+      </Flash>
+    );
+  }
+
+  if (status === 'safe') {
+    return (
+      <Flash className={classes.Flash}>
+        O domínio <code className={classes.Domain}>{domain}</code> não pode ser bloqueado, porque é usado por muitas
+        pessoas.
+      </Flash>
+    );
+  }
+
+  return (
+    <Flash variant="warning" className={classes.Flash}>
+      <div className={classes.EmailDomainBlock}>
+        <span>
+          Deseja bloquear também o domínio <code className={classes.Domain}>{domain}</code>? Novos cadastros com ele
+          serão banidos automaticamente.
+        </span>
+        <ButtonWithLoader variant="danger" size="small" isLoading={isLoading} onClick={handleBlock}>
+          Bloquear domínio
+        </ButtonWithLoader>
+      </div>
+      {errorMessage && <p className={classes.EmailDomainBlockError}>{errorMessage}</p>}
+    </Flash>
   );
 }
