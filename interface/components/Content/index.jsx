@@ -162,6 +162,7 @@ function ViewMode({ children, setComponentMode, contentObject, isPageRootOwner, 
     const confirmDelete = await confirm({
       title: 'Você tem certeza?',
       content: 'Deseja realmente apagar essa publicação?',
+      confirmButtonType: 'danger',
     });
 
     if (!confirmDelete) return;
@@ -465,6 +466,7 @@ function EditMode({ contentObject, setContentObject, setComponentMode, localStor
         ? await confirm({
             title: 'Tem certeza que deseja sair da edição?',
             content: 'Os dados não salvos serão perdidos.',
+            confirmButtonType: 'danger',
           })
         : true;
 

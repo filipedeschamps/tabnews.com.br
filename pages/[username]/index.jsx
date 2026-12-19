@@ -222,6 +222,7 @@ function DescriptionForm({
         ? await confirm({
             title: 'Tem certeza que deseja sair da edição?',
             content: 'A alteração não foi salva e será perdida.',
+            confirmButtonType: 'danger',
           })
         : true;
 
