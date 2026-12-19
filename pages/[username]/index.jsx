@@ -3,8 +3,6 @@ import { useState } from 'react';
 import useSWR from 'swr';
 
 import {
-  ActionList,
-  ActionMenu,
   Button,
   ButtonWithLoader,
   CharacterCount,
@@ -12,11 +10,6 @@ import {
   Editor,
   Flash,
   FormControl,
-  IconButton,
-  Label,
-  LabelGroup,
-  NavItem,
-  NavList,
   PastTime,
   TabCashCount,
   TabCoinCount,
@@ -24,7 +17,6 @@ import {
   UserHeader,
   Viewer,
 } from '@/TabNewsUI';
-import { CircleSlashIcon, GearIcon, KebabHorizontalIcon } from '@/TabNewsUI/icons';
 import { NotFoundError } from 'errors';
 import { createErrorMessage, useUser } from 'interface';
 import authorization from 'models/authorization.js';
@@ -78,23 +70,7 @@ function UserProfile({ userFound, onUpdate }) {
 
   return (
     <>
-      {globalMessageObject?.position === 'main' && (
-        <Flash variant={globalMessageObject.type} className={classes.MainFlash}>
-          {globalMessageObject.text}
-        </Flash>
-      )}
-
-      <UserHeader username={userFound.username}>
-        <UserFeatures userFound={userFound} />
-        <OptionsMenu
-          canUpdate={canUpdate}
-          isAuthenticatedUser={isAuthenticatedUser}
-          onNuke={onUpdate}
-          setGlobalMessageObject={setGlobalMessageObject}
-          user={user}
-          userFound={userFound}
-        />
-      </UserHeader>
+      <UserHeader userFound={userFound} onUpdate={onUpdate} />
 
       <div className={classes.StatsRow}>
         <div className={classes.StatsGroup}>
@@ -318,140 +294,6 @@ function DescriptionForm({
         </ButtonWithLoader>
       </div>
     </form>
-  );
-}
-
-function UserFeatures({ userFound }) {
-  if (!userFound?.features?.length) return null;
-
-  return (
-    <LabelGroup className={classes.FeaturesGroup}>
-      {userFound.features.includes('nuked') && <Label variant="danger">nuked</Label>}
-    </LabelGroup>
-  );
-}
-
-function OptionsMenu({ canUpdate, isAuthenticatedUser, onNuke, setGlobalMessageObject, user, userFound }) {
-  const confirm = useConfirm();
-
-  async function handleNuke() {
-    setGlobalMessageObject(null);
-
-    const confirmDelete1 = await confirm({
-      title: `Atenção: Você está realizando um Nuke!`,
-      content: `Deseja banir o usuário "${userFound.username}" e desfazer todas as suas ações?`,
-      confirmButtonType: 'danger',
-    });
-
-    if (!confirmDelete1) return;
-
-    // Fake delay to avoid multiple accidental clicks
-    await new Promise((r) => setTimeout(r, 1000));
-
-    const confirmDelete2 = await confirm({
-      title: `Nuke em "${userFound.username}"`,
-      content: `Confirme novamente esta operação.`,
-      confirmButtonType: 'danger',
-    });
-
-    if (!confirmDelete2) return;
-
-    const payload = {
-      ban_type: 'nuke',
-    };
-
-    const response = await fetch(`/api/v1/users/${userFound.username}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    });
-
-    const responseBody = await response.json();
-
-    if (response.status === 200) {
-      // O domínio não pode ir para o cache do perfil.
-      const { blockable_email_domain: blockableEmailDomain, ...nukedUser } = responseBody;
-      onNuke(nukedUser);
-
-      if (blockableEmailDomain) await handleBlockEmailDomain(blockableEmailDomain);
-      return;
-    }
-
-    setGlobalMessageObject({
-      type: 'danger',
-      position: 'main',
-      text: createErrorMessage(responseBody),
-    });
-  }
-
-  async function handleBlockEmailDomain(domain) {
-    // Fake delay to avoid multiple accidental clicks
-    await new Promise((r) => setTimeout(r, 1000));
-
-    const confirmBlock = await confirm({
-      title: 'Bloquear domínio de e-mail',
-      content: `Deseja bloquear também o domínio "${domain}"? Novos cadastros com ele serão banidos automaticamente.`,
-      confirmButtonType: 'danger',
-    });
-
-    if (!confirmBlock) return;
-
-    const response = await fetch('/api/v1/moderations/blocked_email_domains', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ domain }),
-    });
-
-    const responseBody = await response.json();
-
-    setGlobalMessageObject({
-      type: response.status === 201 ? 'success' : 'danger',
-      position: 'main',
-      text: response.status === 201 ? `Domínio "${domain}" bloqueado.` : createErrorMessage(responseBody),
-    });
-  }
-
-  const canNuke =
-    !isAuthenticatedUser && user?.features?.includes('ban:user') && !userFound?.features?.includes('nuked');
-  if (!canNuke && !canUpdate) {
-    return null;
-  }
-
-  return (
-    <ActionMenu>
-      <ActionMenu.Anchor>
-        <IconButton
-          className={classes.OptionsButton}
-          size="small"
-          icon={KebabHorizontalIcon}
-          aria-label="Editar usuário"
-        />
-      </ActionMenu.Anchor>
-      <ActionMenu.Overlay>
-        <ActionList>
-          {canUpdate && (
-            <NavItem href="/perfil">
-              <NavList.LeadingVisual>
-                <GearIcon />
-              </NavList.LeadingVisual>
-              Editar perfil
-            </NavItem>
-          )}
-          {canNuke && (
-            <ActionList.Item variant="danger" onSelect={handleNuke}>
-              <ActionList.LeadingVisual>
-                <CircleSlashIcon />
-              </ActionList.LeadingVisual>
-              Nuke
-            </ActionList.Item>
-          )}
-        </ActionList>
-      </ActionMenu.Overlay>
-    </ActionMenu>
   );
 }
 

@@ -10,7 +10,8 @@ import removeMarkdown from 'models/remove-markdown.js';
 import user from 'models/user.js';
 import validator from 'models/validator.js';
 
-export default function ChildContent({ contentListFound, pagination, username }) {
+export default function ChildContent({ contentListFound, pagination, userFound }) {
+  const { username } = userFound;
   const { user, isLoading } = useUser();
   const isAuthenticatedUser = user && user.username === username;
 
@@ -20,7 +21,7 @@ export default function ChildContent({ contentListFound, pagination, username })
         title: `Comentários · Página ${pagination.currentPage} · ${username}`,
         description: `Comentários de ${username} no TabNews - página ${pagination.currentPage} de ${pagination.totalPages}.`,
       }}>
-      <UserHeader username={username} childContentCount={pagination.totalRows} />
+      <UserHeader userFound={userFound} childContentCount={pagination.totalRows} />
 
       <ContentList
         contentList={contentListFound}
@@ -112,7 +113,11 @@ export const getStaticProps = getStaticPropsRevalidate(async (context) => {
     props: {
       contentListFound: secureContentListFound,
       pagination: results.pagination,
-      username: secureUserFound.username,
+      userFound: {
+        id: secureUserFound.id,
+        username: secureUserFound.username,
+        features: secureUserFound.features,
+      },
     },
 
     revalidate: 10,
