@@ -5,6 +5,7 @@ export * from './Dialog';
 export * from './FormField';
 export * from './GoToTopButton';
 export * from './Pagination';
+export * from './PastTime';
 export { NotificationList, NotificationMenu, NotificationsProvider, useNotifications } from './Notifications';
 export { PrimerRoot } from './PrimerRoot/PrimerRoot';
 export * from './ThemeProvider';
