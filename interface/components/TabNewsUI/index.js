@@ -20,7 +20,6 @@ export { default as TabCoinBalanceTooltip } from '@/TabCoinBalanceTooltip';
 export { default as TabCoinButtons } from '@/TabCoinButtons';
 export { default as TabCoinCount } from '@/TabCoinCount';
 export { default as ThemeProvider } from '@/ThemeProvider';
-export { default as ThemeSelector, ThemeSwitcher } from '@/ThemeSelector';
 export { default as Tooltip } from '@/Tooltip';
 export { default as UserHeader } from '@/UserHeader';
 export { default as UserList } from '@/UserList';
@@ -46,6 +45,8 @@ export {
   Spinner,
   Text,
   TextInput,
+  ThemeSelector,
+  ThemeSwitcher,
   TooltipV1,
   Truncate,
   Turnstile,

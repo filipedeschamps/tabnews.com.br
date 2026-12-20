@@ -8,6 +8,7 @@ export * from './Pagination';
 export { NotificationList, NotificationMenu, NotificationsProvider, useNotifications } from './Notifications';
 export { PrimerRoot } from './PrimerRoot/PrimerRoot';
 export * from './ThemeProvider';
+export * from './ThemeSelector';
 export * from './Turnstile';
 export * from './UnderlineNav';
 export * from './useAlert';

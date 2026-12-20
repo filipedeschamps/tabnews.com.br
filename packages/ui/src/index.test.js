@@ -35,6 +35,8 @@ const exportedByIndex = [
   'Text',
   'TextInput',
   'ThemeProvider',
+  'ThemeSelector',
+  'ThemeSwitcher',
   'Tooltip',
   'TooltipV1',
   'Truncate',
