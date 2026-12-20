@@ -1,5 +1,4 @@
 export { default as AdBanner } from '@/AdBanner';
-export { default as ButtonWithLoader } from '@/ButtonWithLoader';
 export { default as CharacterCount } from '@/CharacterCount';
 export { default as Confetti } from '@/Confetti';
 export { default as Content } from '@/Content';
@@ -32,6 +31,7 @@ export {
   AutoThemeProvider,
   BranchName,
   Button,
+  ButtonWithLoader,
   Checkbox,
   Flash,
   FormControl,

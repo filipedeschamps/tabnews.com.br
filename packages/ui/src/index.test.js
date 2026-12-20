@@ -10,6 +10,7 @@ const exportedByIndex = [
   'AutoThemeProvider',
   'BranchName',
   'Button',
+  'ButtonWithLoader',
   'Checkbox',
   'COLOR_MODE_COOKIE',
   'COLOR_MODE_STORAGE_KEY',
