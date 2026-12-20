@@ -31,15 +31,6 @@
   width: 100%;
 }
 
-.NotificationsControl {
-  gap: var(--base-size-8);
-  align-items: center;
-}
-
-.Checkbox {
-  display: flex;
-}
-
 .PasswordLink {
   font-size: var(--text-body-size-small);
 }
