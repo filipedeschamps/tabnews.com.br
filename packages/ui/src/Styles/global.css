@@ -13,6 +13,14 @@ body,
   --underlineNav-borderColor-active: var(--fgColor-accent);
 }
 
+/*
+ * Primer pushes checkboxes and radios 2px down, which only centers them on a 20px tall label, but the label line
+ * height is 1.5, so they sit above the text.
+ */
+[data-component='FormControl'] > div > input:is([type='checkbox'], [type='radio']) {
+  margin-top: calc((var(--text-body-size-medium) * var(--text-body-lineHeight-medium) - var(--base-size-16)) / 2);
+}
+
 /* Safari on iOS zooms into the page when focusing a field with text smaller than 16px, and Primer uses 14px. */
 @media (max-width: 767px), (pointer: coarse) {
   /*
