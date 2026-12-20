@@ -375,6 +375,36 @@ describe('ui', () => {
       vi.useRealTimers();
     });
 
+    // The page passes back each value in a render, which can come after the next edit, as the space that the
+    // autocorrect of iOS adds right after replacing the word.
+    it('keeps the text typed after the value the page passes back', async () => {
+      const { container, rerender } = await renderEditor({ value: 'Parabens' });
+      const editor = codeMirror(container);
+
+      editor.replaceRange('Parabéns', { line: 0, ch: 0 }, { line: 0, ch: 8 });
+      editor.replaceRange(' ', { line: 0, ch: 8 });
+
+      await rerender({ value: 'Parabéns' });
+
+      expect(editor.getValue()).toBe('Parabéns ');
+
+      await rerender({ value: 'Parabéns ' });
+
+      expect(editor.getValue()).toBe('Parabéns ');
+    });
+
+    it('takes a value the editor has not emitted, even after typing', async () => {
+      const { container, rerender } = await renderEditor();
+      const editor = codeMirror(container);
+
+      editor.replaceSelection('typed');
+
+      await rerender({ value: 'typed' });
+      await rerender({ value: '' });
+
+      expect(editor.getValue()).toBe('');
+    });
+
     it('indents on Tab and unindents on Shift+Tab', async () => {
       const { container } = await renderEditor({ value: 'one' });
       const editor = codeMirror(container);
