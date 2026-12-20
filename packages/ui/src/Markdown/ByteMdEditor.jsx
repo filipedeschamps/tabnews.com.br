@@ -38,19 +38,25 @@ const scrollSyncThrottle = 1000;
 
 /**
  * Same as the `Editor` of `@bytemd/react`, except that an editor scrolled moments ago is destroyed
- * late, so that the scroll sync of bytemd still has the preview element it works on.
+ * late, so that the scroll sync of bytemd still has the preview element it works on, and that a
+ * `value` the editor itself has emitted does not replace what was typed after it.
  */
 export function ByteMdEditor({ onChange, ...props }) {
   const editorRef = useRef(null);
   const elementRef = useRef(null);
   const onChangeRef = useRef(onChange);
+  // The values the editor has emitted and the page has not passed back yet, from the oldest.
+  const emittedValuesRef = useRef([]);
 
   useEffect(() => {
     const target = elementRef.current;
     const editor = new Editor({ props, target });
     let lastScroll = -Infinity;
 
-    editor.$on('change', (event) => onChangeRef.current?.(event.detail.value));
+    editor.$on('change', (event) => {
+      emittedValuesRef.current.push(event.detail.value);
+      onChangeRef.current?.(event.detail.value);
+    });
     editorRef.current = editor;
 
     function rememberScroll() {
@@ -79,8 +85,24 @@ export function ByteMdEditor({ onChange, ...props }) {
     onChangeRef.current = onChange;
   }, [onChange]);
 
+  // bytemd replaces the whole text whenever `value` differs from it. The page passes back each
+  // value the editor emits, but in a render, and the effect runs after it: an edit that lands in
+  // between, as the space that the autocorrect of iOS adds right after replacing the word, would be
+  // undone by the value that came before it, and then redone by the next render. A value the editor
+  // has emitted is therefore replaced by the latest one it emitted, which the page will pass in turn.
+  // Any other value, such as a draft or the empty text after publishing, comes from the page.
   useEffect(() => {
-    editorRef.current?.$set(props);
+    const emittedValues = emittedValuesRef.current;
+    const index = emittedValues.lastIndexOf(props.value);
+
+    if (index === -1) {
+      emittedValues.length = 0;
+      editorRef.current?.$set(props);
+      return;
+    }
+
+    emittedValues.splice(0, index + 1);
+    editorRef.current?.$set({ ...props, value: emittedValues.at(-1) ?? props.value });
   }, [props]);
 
   return <div ref={elementRef} />;
