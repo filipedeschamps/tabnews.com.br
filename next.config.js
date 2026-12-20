@@ -1,5 +1,11 @@
+const { networkInterfaces } = require('node:os');
+
 module.exports = {
   agentRules: false,
+  // Abrir o dev server por um endereço que não seja `localhost` (o celular na LAN, ou o `.local`)
+  // é cross-origin para o Next: sem liberar o host, ele bloqueia o websocket do HMR e a página
+  // recarrega sozinha. Os IPs são lidos da máquina em vez de fixos no arquivo para valer em qualquer rede.
+  allowedDevOrigins: [...localAddresses(), '*.local'],
   poweredByHeader: false,
   transpilePackages: [
     '@primer/react',
@@ -132,3 +138,10 @@ module.exports = {
     ];
   },
 };
+
+function localAddresses() {
+  return Object.values(networkInterfaces())
+    .flat()
+    .filter((address) => address.family === 'IPv4' && !address.internal)
+    .map((address) => address.address);
+}
