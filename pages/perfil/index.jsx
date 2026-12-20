@@ -284,10 +284,10 @@ function EditProfileForm() {
           </div>
         </FormControl>
 
-        <FormControl id="notifications" className={classes.NotificationsControl}>
+        <FormControl id="notifications">
           <FormControl.Label>Receber notificações por email</FormControl.Label>
 
-          <Checkbox className={classes.Checkbox} ref={notificationsRef} name="notifications" />
+          <Checkbox ref={notificationsRef} name="notifications" />
 
           {errorObject?.key === 'notifications' && (
             <FormControl.Validation variant="error">{errorObject.message}</FormControl.Validation>
