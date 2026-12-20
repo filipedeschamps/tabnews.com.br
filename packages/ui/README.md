@@ -104,6 +104,10 @@ Components tied to the Next.js router live in the `@tabnews/ui/next` subpath:
 | `NavItem`, `UnderlineNav` (and `UnderlineNav.Item`/`UnderlineNavItem`) | Pages and App Router |
 | `NextNProgress`                                                        | Pages Router only    |
 
+Each component is its own client module, so a page only gets what it imports: importing `Link`, even from a Server Component, doesn't bring the Primer `NavList`, `Header` or `UnderlineNav`, nor `next/router` and `nprogress`.
+
+In a Server Component, use `UnderlineNavItem` instead of `UnderlineNav.Item`: `UnderlineNav` is a client reference there, and its static properties are not available.
+
 `NavItem` and `UnderlineNav` mark the current page with `aria-current="page"`:
 
 - In the **Pages Router**, a string `href` is compared with `router.asPath`, and an object `href` compares its `pathname` (the route pattern, like `/[username]/conteudos/[page]`) with `router.pathname`.
