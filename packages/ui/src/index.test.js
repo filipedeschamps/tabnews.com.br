@@ -2,6 +2,7 @@
 import * as ui from '.';
 import * as document from './_document';
 import * as markdown from './Markdown';
+import * as next from './next';
 
 const exportedByIndex = [
   'ActionList',
@@ -59,6 +60,8 @@ const exportedByMarkdown = [
   'removeDuplicateClobberPrefix',
 ];
 
+const exportedByNext = ['HeaderLink', 'Link', 'NavItem', 'NextNProgress', 'UnderlineNav', 'UnderlineNavItem'];
+
 describe('ui', () => {
   describe('index', () => {
     it.each(exportedByIndex)('should export "%s"', (exported) => {
@@ -75,6 +78,12 @@ describe('ui', () => {
   describe('markdown', () => {
     it.each(exportedByMarkdown)('should export "%s"', (exported) => {
       expect(markdown[exported]).toBeDefined();
+    });
+  });
+
+  describe('next', () => {
+    it.each(exportedByNext)('should export "%s"', (exported) => {
+      expect(next[exported]).toBeDefined();
     });
   });
 });

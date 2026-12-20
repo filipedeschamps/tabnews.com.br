@@ -94,6 +94,60 @@ export default function NextApp({ Component, pageProps }) {
 
 > **Note**: Although `AutoThemeProvider` supports setting a fixed theme using `colorMode`, it is recommended to use `ThemeProvider` instead when a fixed theme is required. This ensures that the theme is applied immediately.
 
+## Next.js components
+
+Components tied to the Next.js router live in the `@tabnews/ui/next` subpath:
+
+| Export                                                                 | Router               |
+| ---------------------------------------------------------------------- | -------------------- |
+| `Link`, `HeaderLink`                                                   | Pages and App Router |
+| `NavItem`, `UnderlineNav` (and `UnderlineNav.Item`/`UnderlineNavItem`) | Pages and App Router |
+| `NextNProgress`                                                        | Pages Router only    |
+
+`NavItem` and `UnderlineNav` mark the current page with `aria-current="page"`:
+
+- In the **Pages Router**, a string `href` is compared with `router.asPath`, and an object `href` compares its `pathname` (the route pattern, like `/[username]/conteudos/[page]`) with `router.pathname`.
+- In the **App Router**, there is no router to read, so pass the `pathname` prop, usually from `usePathname()`. Both forms of `href` are compared with it. When given, it also takes precedence in the Pages Router.
+
+```js
+'use client';
+
+import { NavItem } from '@tabnews/ui/next';
+import { usePathname } from 'next/navigation';
+
+export function ProfileItem() {
+  return (
+    <NavItem href="/perfil" pathname={usePathname()}>
+      Perfil
+    </NavItem>
+  );
+}
+```
+
+> **Note**: The components don't call `usePathname()` themselves because `next/navigation` would add about 2 KB (gzip) to every Pages Router page.
+
+`NextNProgress` shows a progress bar on route changes. It requires `nprogress`, a peer dependency:
+
+```sh
+npm install nprogress@0.2.0
+```
+
+```js
+// pages/_app.js
+import { NextNProgress } from '@tabnews/ui/next';
+
+export default function NextApp({ Component, pageProps }) {
+  return (
+    <>
+      <NextNProgress options={{ showSpinner: false }} />
+      <Component {...pageProps} />
+    </>
+  );
+}
+```
+
+It accepts `color`, `height`, `startPosition`, `stopDelayMs`, `showOnShallow`, and `options` (passed to `NProgress.configure`).
+
 ## Configure Vitest
 
 In `vitest.config.js`, set `test.server.deps.inline` to `true`:
