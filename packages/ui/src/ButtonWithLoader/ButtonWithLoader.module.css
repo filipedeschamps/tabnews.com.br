@@ -1,0 +1,47 @@
+.Wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.Spinner {
+  display: flex;
+  margin-right: var(--base-size-8);
+  transition: all 500ms ease;
+}
+
+.Content {
+  transition: transform 500ms ease;
+}
+
+/* Fora do carregamento, o Spinner fica montado com `scale(0)` para reservar o espaço, e o texto avança sobre
+   ele. A animação do Spinner não pode girar sem parar enquanto ele está escondido. */
+.Wrapper:not([data-loading]) .Spinner {
+  transform: scale(0);
+}
+
+.Wrapper:not([data-loading]) .Spinner svg {
+  animation-play-state: paused;
+}
+
+.Wrapper:not([data-loading]) .Content {
+  transform: translateX(-12px);
+}
+
+.Counter {
+  color: inherit;
+  margin-left: var(--base-size-8);
+  background-color: var(--buttonCounter-default-bgColor-rest);
+}
+
+.Counter[data-variant='primary'] {
+  background-color: var(--buttonCounter-primary-bgColor-rest);
+}
+
+.Counter[data-variant='danger'] {
+  background-color: var(--buttonCounter-danger-bgColor-rest);
+}
+
+.Counter[data-variant='invisible'] {
+  background-color: var(--buttonCounter-invisible-bgColor-rest);
+}

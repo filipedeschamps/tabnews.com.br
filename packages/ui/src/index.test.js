@@ -2,6 +2,7 @@
 import * as ui from '.';
 import * as document from './_document';
 import * as markdown from './Markdown';
+import * as next from './next';
 
 const exportedByIndex = [
   'ActionList',
@@ -10,6 +11,7 @@ const exportedByIndex = [
   'AutoThemeProvider',
   'BranchName',
   'Button',
+  'ButtonWithLoader',
   'Checkbox',
   'COLOR_MODE_COOKIE',
   'COLOR_MODE_STORAGE_KEY',
@@ -17,6 +19,7 @@ const exportedByIndex = [
   'Dialog',
   'Flash',
   'FormControl',
+  'formatTimeDistance',
   'GlobalStyle',
   'GoToTopButton',
   'Heading',
@@ -27,6 +30,7 @@ const exportedByIndex = [
   'NoFlashGlobalStyle',
   'Overlay',
   'Pagination',
+  'PastTime',
   'PrimerRoot',
   'SegmentedControl',
   'Select',
@@ -34,6 +38,8 @@ const exportedByIndex = [
   'Text',
   'TextInput',
   'ThemeProvider',
+  'ThemeSelector',
+  'ThemeSwitcher',
   'Tooltip',
   'TooltipV1',
   'Truncate',
@@ -56,6 +62,8 @@ const exportedByMarkdown = [
   'removeDuplicateClobberPrefix',
 ];
 
+const exportedByNext = ['HeaderLink', 'Link', 'NavItem', 'NextNProgress', 'UnderlineNav', 'UnderlineNavItem'];
+
 describe('ui', () => {
   describe('index', () => {
     it.each(exportedByIndex)('should export "%s"', (exported) => {
@@ -72,6 +80,12 @@ describe('ui', () => {
   describe('markdown', () => {
     it.each(exportedByMarkdown)('should export "%s"', (exported) => {
       expect(markdown[exported]).toBeDefined();
+    });
+  });
+
+  describe('next', () => {
+    it.each(exportedByNext)('should export "%s"', (exported) => {
+      expect(next[exported]).toBeDefined();
     });
   });
 });

@@ -1,19 +1,29 @@
-import { COLOR_MODE_STORAGE_KEY } from '@tabnews/ui';
+'use client';
+
+import { MoonIcon, SunIcon } from '@primer/octicons-react';
+import { Button, SegmentedControl, useTheme } from '@primer/react';
 import { clsx } from 'clsx';
 
-import { Button, SegmentedControl, useTheme } from '@/TabNewsUI';
-import { MoonIcon, SunIcon } from '@/TabNewsUI/icons';
+import classes from './ThemeSelector.module.css';
+import { COLOR_MODE_STORAGE_KEY } from '../constants/public';
 
-import classes from './index.module.css';
+const SELECTABLE_COLOR_MODES = ['dark', 'auto', 'light'];
 
-export default function ThemeSelector({ onSelect, as: As = 'div', className, sx, ...props }) {
+// No App Router o `<html>` vem do servidor com `data-color-mode`, que o CSS global usa para pintar o fundo.
+// Por isso o atributo é atualizado junto com o Primer, como no `AutoThemeProvider`.
+function persistColorMode(mode) {
+  localStorage.setItem(COLOR_MODE_STORAGE_KEY, mode);
+  document.documentElement.setAttribute('data-color-mode', mode);
+}
+
+export function ThemeSelector({ onSelect, as: As = 'div', className, ...props }) {
   const { colorMode, setColorMode } = useTheme();
 
   const handleChangeColorMode = (index) => {
-    const mode = ['dark', 'auto', 'light'][index];
+    const mode = SELECTABLE_COLOR_MODES[index];
     setColorMode(mode);
     onSelect?.(mode);
-    localStorage.setItem(COLOR_MODE_STORAGE_KEY, mode);
+    persistColorMode(mode);
   };
 
   return (
@@ -43,14 +53,14 @@ export default function ThemeSelector({ onSelect, as: As = 'div', className, sx,
   );
 }
 
-export function ThemeSwitcher({ ...props }) {
+export function ThemeSwitcher({ className, ...props }) {
   const { resolvedColorMode: mode, setColorMode } = useTheme();
   const isLight = ['day', 'light'].includes(mode);
 
   const handleSwitchMode = () => {
     const newMode = isLight ? 'dark' : 'light';
     setColorMode(newMode);
-    localStorage.setItem(COLOR_MODE_STORAGE_KEY, newMode);
+    persistColorMode(newMode);
   };
 
   return (
@@ -58,7 +68,7 @@ export function ThemeSwitcher({ ...props }) {
       aria-label='Alternar tema entre "claro" e "escuro"'
       onClick={handleSwitchMode}
       variant="invisible"
-      className={clsx(classes.Switcher, isLight ? classes.SwitcherLight : classes.SwitcherDark)}
+      className={clsx(classes.Switcher, isLight ? classes.SwitcherLight : classes.SwitcherDark, className)}
       {...props}>
       {isLight ? <MoonIcon size={16} /> : <SunIcon size={16} />}
     </Button>
