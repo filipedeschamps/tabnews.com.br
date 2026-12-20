@@ -1,1 +1,1 @@
-export * from './NextNProgress';
+export { NextNProgress } from './NextNProgress';
