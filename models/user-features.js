@@ -39,6 +39,7 @@ const availableFeatures = new Set([
   'ban:user',
   'create:recovery_token:username',
   'read:firewall',
+  'read:firewall:list',
   'review:firewall',
 
   // BANNED

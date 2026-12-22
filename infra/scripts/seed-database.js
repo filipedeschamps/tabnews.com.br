@@ -41,6 +41,7 @@ async function seedDevelopmentUsers() {
     'read:votes:others',
     'read:user:list',
     'read:firewall',
+    'read:firewall:list',
     'review:firewall',
   ]);
   await insertUser('user', 'user@user.com', '$2a$04$v0hvAu/y6pJ17LzeCfcKG.rDStO9x5ficm2HTLZIfeDBG8oR/uQXi', [
