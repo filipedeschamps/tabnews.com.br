@@ -19,7 +19,7 @@ describe('ui', () => {
       const result = complete(text);
 
       expect(result.from).toBe(text.lastIndexOf(':s'));
-      expect(result.options).toContainEqual(expect.objectContaining({ label: ':smile:', apply: '😄' }));
+      expect(result.options).toContainEqual(expect.objectContaining({ label: ':smile:', emoji: '😄' }));
     });
 
     it.each([
@@ -47,7 +47,7 @@ describe('ui', () => {
       root.addEventListener('keydown', formListener);
 
       await openList(view);
-      pressEscape(view);
+      pressKey(view, 'Escape');
 
       expect(completionStatus(view.state)).toBeNull();
       expect(formListener).not.toHaveBeenCalled();
@@ -62,9 +62,44 @@ describe('ui', () => {
       root.addEventListener('keydown', formListener);
       view.dispatch({ selection });
 
-      pressEscape(view);
+      pressKey(view, 'Escape');
 
       expect(formListener).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      ['at the end of the text', 'Oi :tada|', 'Oi 🎉 |'],
+      ['before a space, without doubling it', 'Oi :tada| tudo bem?', 'Oi 🎉 |tudo bem?'],
+      ['before a line break', 'Oi :tada|\nTudo bem?', 'Oi 🎉 |\nTudo bem?'],
+    ])('inserts the selected emoji and a space %s', async (_, text, expected) => {
+      const { view } = mountEditor(createRoot(), text);
+
+      await openList(view);
+      await waitForKeys();
+      pressKey(view, 'Enter');
+
+      expect(view.state.doc.toString()).toBe(expected.replace('|', ''));
+      expect(view.state.selection.main.head).toBe(expected.indexOf('|'));
+      expect(completionStatus(view.state)).toBeNull();
+    });
+
+    it('inserts the selected emoji on `Tab`', async () => {
+      const { view } = mountEditor(createRoot(), 'Oi :tada|');
+
+      await openList(view);
+      await waitForKeys();
+      pressKey(view, 'Tab');
+
+      expect(view.state.doc.toString()).toBe('Oi 🎉 ');
+      expect(completionStatus(view.state)).toBeNull();
+    });
+
+    it('indents on `Tab` when the list is closed', () => {
+      const { view } = mountEditor(createRoot(), '|Oi');
+
+      pressKey(view, 'Tab');
+
+      expect(view.state.doc.toString()).toBe('  Oi');
     });
 
     it('opens the list out of the editor, whose `clip-path` would cut it, in the root of the portals of Primer', async () => {
@@ -134,6 +169,11 @@ async function openList(view) {
   return document.querySelector('.cm-tooltip-autocomplete');
 }
 
-function pressEscape(view) {
-  view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+// CodeMirror ignores the keys right after the list opens, so as not to accept it by accident.
+function waitForKeys() {
+  return new Promise((resolve) => setTimeout(resolve, 100));
+}
+
+function pressKey(view, key) {
+  view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
 }
