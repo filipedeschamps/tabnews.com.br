@@ -39,11 +39,6 @@ if (typeof document !== 'undefined') {
     }),
   };
 
-  // jsdom doesn't implement `adoptedStyleSheets`, which @primer/react's Tooltip reaches
-  // through @oddbird/popover-polyfill — it spreads `root.adoptedStyleSheets`
-  // (`[sheet, ...root.adoptedStyleSheets]`), which throws when the value is undefined.
-  document.adoptedStyleSheets ??= [];
-
   // jsdom doesn't implement ResizeObserver, which bytemd observes the editor container with.
   window.ResizeObserver ??= class {
     observe() {}
@@ -57,17 +52,4 @@ if (typeof document !== 'undefined') {
   // jsdom doesn't implement the geometry of a Range, which CodeMirror measures the text with.
   Range.prototype.getClientRects ??= () => [];
   Range.prototype.getBoundingClientRect ??= () => new DOMRect();
-
-  // jsdom doesn't implement matchMedia, which @primer/react's useMedia hook relies on.
-  window.matchMedia ??= () => {};
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }));
 }

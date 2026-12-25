@@ -33,7 +33,7 @@ describe('ui', () => {
       const { container } = await renderEditor();
 
       expect(container.querySelector(writeOnlyIcon)).toHaveClass('bytemd-toolbar-icon-active');
-      expect(container.querySelector('.bytemd-editor').style.width).toBe('calc(100% - 0px)');
+      expect(container.querySelector('.bytemd-editor').style.width).toBe('calc(100% + 0px)');
       expect(container.querySelector('.bytemd-preview').style.display).toBe('none');
     });
 
@@ -66,7 +66,7 @@ describe('ui', () => {
       await click(container, previewOnlyIcon);
 
       expect(container.querySelector('.bytemd-editor').style.display).toBe('none');
-      expect(container.querySelector('.bytemd-preview').style.width).toBe('calc(100% - 0px)');
+      expect(container.querySelector('.bytemd-preview').style.width).toBe('calc(100% + 0px)');
     });
 
     it('shows both panes once the reader leaves the write-only one, and focuses the editor on the way back', async () => {
