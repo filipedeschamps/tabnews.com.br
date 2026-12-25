@@ -1,4 +1,5 @@
 import {
+  acceptCompletion,
   autocompletion,
   closeCompletion,
   completionStatus,
@@ -7,7 +8,7 @@ import {
 } from '@codemirror/autocomplete';
 import { syntaxTree } from '@codemirror/language';
 import { Prec } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
+import { EditorView, keymap } from '@codemirror/view';
 import { nameToEmoji } from 'gemoji';
 
 // The same map `remark-gemoji` uses to render the shortcodes, so the editor suggests exactly what the viewer
@@ -111,6 +112,8 @@ export const emojiCompletion = [
       },
     ],
   }),
+  // Besides the `Enter` of CodeMirror. While the list is closed, `Tab` is left to the indentation.
+  Prec.highest(keymap.of([{ key: 'Tab', run: acceptCompletion }])),
   // The forms cancel the edit on `Escape`. While the list is open, it only closes the list. Not with the
   // `stopPropagation` of a key binding: CodeMirror merges the bindings of a key, so it would also hold back the
   // `Escape` that only clears a selection.

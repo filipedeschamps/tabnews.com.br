@@ -83,6 +83,25 @@ describe('ui', () => {
       expect(completionStatus(view.state)).toBeNull();
     });
 
+    it('inserts the selected emoji on `Tab`', async () => {
+      const { view } = mountEditor(createRoot(), 'Oi :tada|');
+
+      await openList(view);
+      await waitForKeys();
+      pressKey(view, 'Tab');
+
+      expect(view.state.doc.toString()).toBe('Oi 🎉 ');
+      expect(completionStatus(view.state)).toBeNull();
+    });
+
+    it('indents on `Tab` when the list is closed', () => {
+      const { view } = mountEditor(createRoot(), '|Oi');
+
+      pressKey(view, 'Tab');
+
+      expect(view.state.doc.toString()).toBe('  Oi');
+    });
+
     it('opens the list out of the editor, whose `clip-path` would cut it, in the root of the portals of Primer', async () => {
       const root = createRoot({ portalRoot: 'true' });
       const { element, view } = mountEditor(root, ':smi|');
