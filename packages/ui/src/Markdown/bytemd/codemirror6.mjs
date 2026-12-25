@@ -83,6 +83,16 @@ function findTooltipParent(element) {
   return element.closest('[data-portal-root]') ?? element.ownerDocument.body;
 }
 
+// CodeMirror only places the tooltips while the editor is in view, but checks it with `innerHeight`, which a virtual
+// keyboard may shrink without moving the elements. The tooltips would then stay hidden until a scroll.
+class Editor extends EditorView {
+  get inView() {
+    const { top, bottom } = this.dom.getBoundingClientRect();
+
+    return top < this.dom.ownerDocument.documentElement.clientHeight && bottom > 0;
+  }
+}
+
 function createEditor(element, options) {
   const listeners = { change: [], scroll: [] };
   const extraKeyMaps = [];
@@ -115,7 +125,7 @@ function createEditor(element, options) {
     );
   }
 
-  const view = new EditorView({
+  const view = new Editor({
     parent: element,
     state: EditorState.create({
       doc: options.value ?? '',
