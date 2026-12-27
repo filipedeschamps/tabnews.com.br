@@ -1,12 +1,11 @@
 /* eslint-disable no-console */
 const retry = require('async-retry');
-const { exec } = require('node:child_process');
+const { Client } = require('pg');
 
 /**
- * Check Postgres database connection status
- * This is a function that'll execute health check pg_isready command until postgres is accepting connection
- *
- * References: https://www.postgresql.org/docs/current/app-pg-isready.html
+ * Wait until Postgres accepts connections, using the same `DATABASE_URL` that the migrations use.
+ * Connecting directly works for any Postgres (Docker Compose, a native install, CI services),
+ * not only for a container named `postgres-dev`.
  */
 const healthCheckDB = async () => {
   return await retry(
@@ -17,22 +16,19 @@ const healthCheckDB = async () => {
         );
       }
 
-      return await new Promise((resolve, reject) => {
-        exec(`docker exec postgres-dev pg_isready`, (error, stdout) => {
-          const healthCheckStatus = stdout;
-          console.log('health check postgres: ', healthCheckStatus);
+      const client = new Client({ connectionString: process.env.DATABASE_URL });
 
-          if (healthCheckStatus?.indexOf('accepting connections') != -1) {
-            resolve();
-            return;
-          }
-
-          const reason = 'Failed to connect to database. A new attempt will be made in 3 seconds ...';
-          console.log(reason);
-
-          reject(reason);
-        });
-      });
+      try {
+        await client.connect();
+        await client.query('SELECT 1;');
+        console.log('health check postgres: accepting connections');
+      } catch (error) {
+        console.log(`health check postgres: ${error.code || error.message}`);
+        console.log('Failed to connect to database. A new attempt will be made in 3 seconds ...');
+        throw error;
+      } finally {
+        await client.end().catch(() => {});
+      }
     },
     {
       forever: true,
