@@ -6,7 +6,39 @@ describe('helpers/url', () => {
   });
 
   describe('Constants by Environment', () => {
-    const defaultTrustedDomains = ['tabnews.com.br', 'curso.dev', 'filipedeschamps.com.br', 'github.com'];
+    const defaultTrustedDomains = [
+      'tabnews.com.br',
+      'curso.dev',
+      'filipedeschamps.com.br',
+      'github.com',
+      'arxiv.org',
+      'cloud.google.com',
+      'cloudflare.com',
+      'code.visualstudio.com',
+      'developer.android.com',
+      'developer.mozilla.org',
+      'developers.google.com',
+      'docs.aws.amazon.com',
+      'docs.docker.com',
+      'docs.python.org',
+      'freecodecamp.org',
+      'git-scm.com',
+      'go.dev',
+      'ietf.org',
+      'laravel.com',
+      'learn.microsoft.com',
+      'nextjs.org',
+      'nodejs.org',
+      'php.net',
+      'planalto.gov.br',
+      'postgresql.org',
+      'primer.style',
+      'react.dev',
+      'refactoring.guru',
+      'typescriptlang.org',
+      'w3schools.com',
+      'wikipedia.org',
+    ];
 
     beforeEach(() => {
       vi.unstubAllEnvs();
@@ -325,6 +357,8 @@ describe('helpers/url', () => {
       expect(isTrustedDomain('//curso.dev')).toBe(true);
       expect(isTrustedDomain('https://filipedeschamps.com.br')).toBe(true);
       expect(isTrustedDomain('http://sub.tabnews.com.br')).toBe(true);
+      expect(isTrustedDomain('https://pt.wikipedia.org/wiki/HTTP')).toBe(true);
+      expect(isTrustedDomain('https://www.postgresql.org/docs/')).toBe(true);
     });
 
     it('should not trust domains that are not in the trusted list', () => {
@@ -333,6 +367,8 @@ describe('helpers/url', () => {
       expect(isTrustedDomain('https://faketabnews.com.br')).toBe(false);
       expect(isTrustedDomain('http://ttabnews.com.br')).toBe(false);
       expect(isTrustedDomain('https://www.faketabnews.com.br')).toBe(false);
+      expect(isTrustedDomain('https://fakewikipedia.org')).toBe(false);
+      expect(isTrustedDomain('https://aws.amazon.com')).toBe(false);
     });
 
     it('should trust relative paths', () => {

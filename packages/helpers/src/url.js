@@ -4,7 +4,39 @@ export const baseUrl = getBaseUrl();
 export const webserverHostname = tryParseUrl(baseUrl).hostname;
 export const webserverDomain = webserverHostname.replace(/^www\./, '');
 
-const DEFAULT_TRUSTED_DOMAINS = ['tabnews.com.br', 'curso.dev', 'filipedeschamps.com.br', 'github.com'];
+const DEFAULT_TRUSTED_DOMAINS = [
+  'tabnews.com.br',
+  'curso.dev',
+  'filipedeschamps.com.br',
+  'github.com',
+  'arxiv.org',
+  'cloud.google.com',
+  'cloudflare.com',
+  'code.visualstudio.com',
+  'developer.android.com',
+  'developer.mozilla.org',
+  'developers.google.com',
+  'docs.aws.amazon.com',
+  'docs.docker.com',
+  'docs.python.org',
+  'freecodecamp.org',
+  'git-scm.com',
+  'go.dev',
+  'ietf.org',
+  'laravel.com',
+  'learn.microsoft.com',
+  'nextjs.org',
+  'nodejs.org',
+  'php.net',
+  'planalto.gov.br',
+  'postgresql.org',
+  'primer.style',
+  'react.dev',
+  'refactoring.guru',
+  'typescriptlang.org',
+  'w3schools.com',
+  'wikipedia.org',
+];
 
 const NEXT_PUBLIC_TRUSTED_DOMAINS =
   process.env.NEXT_PUBLIC_TRUSTED_DOMAINS?.split(',')
