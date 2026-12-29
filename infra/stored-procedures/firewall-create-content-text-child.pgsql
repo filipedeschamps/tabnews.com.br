@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION firewall_create_content_text_child(clientIp inet) RETURNS boolean AS $$
+CREATE OR REPLACE FUNCTION firewall_create_content_text_child(clientIp inet, userId uuid) RETURNS boolean AS $$
 DECLARE
   contents_count integer;
 BEGIN
@@ -8,7 +8,7 @@ BEGIN
     FROM
       events
     WHERE
-      originator_ip = clientIp
+      (originator_ip = clientIp OR originator_user_id = userId)
       AND type = 'create:content:text_child'
       AND created_at > NOW() - INTERVAL '5 seconds'
   );

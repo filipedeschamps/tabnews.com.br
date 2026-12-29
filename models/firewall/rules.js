@@ -82,8 +82,8 @@ function sendUserNotification(userRows, event) {
 
 async function createContentTextRootRule(context) {
   const results = await database.query({
-    text: 'select firewall_create_content_text_root($1)',
-    values: [context.clientIp],
+    text: 'select firewall_create_content_text_root($1, $2)',
+    values: [context.clientIp, context.user.id],
   });
 
   const pass = results.rows[0].firewall_create_content_text_root;
@@ -100,8 +100,8 @@ async function createContentTextRootRule(context) {
 
 async function createContentTextRootRuleSideEffect(context) {
   const results = await database.query({
-    text: 'select * from firewall_create_content_text_root_side_effect($1)',
-    values: [context.clientIp],
+    text: 'select * from firewall_create_content_text_root_side_effect($1, $2)',
+    values: [context.clientIp, context.user.id],
   });
 
   const affectedContentsIds = results.rows.map((row) => row.id);
@@ -124,8 +124,8 @@ async function createContentTextRootRuleSideEffect(context) {
 
 async function createContentTextChildRule(context) {
   const results = await database.query({
-    text: 'select firewall_create_content_text_child($1)',
-    values: [context.clientIp],
+    text: 'select firewall_create_content_text_child($1, $2)',
+    values: [context.clientIp, context.user.id],
   });
 
   const pass = results.rows[0].firewall_create_content_text_child;
@@ -142,8 +142,8 @@ async function createContentTextChildRule(context) {
 
 async function createContentTextChildRuleSideEffect(context) {
   const results = await database.query({
-    text: 'select * from firewall_create_content_text_child_side_effect($1)',
-    values: [context.clientIp],
+    text: 'select * from firewall_create_content_text_child_side_effect($1, $2)',
+    values: [context.clientIp, context.user.id],
   });
 
   const affectedContentsIds = results.rows.map((row) => row.id);
