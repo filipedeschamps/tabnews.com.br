@@ -506,6 +506,11 @@ describe('helpers/url', () => {
   });
 
   describe('tryParseUrl', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    });
+
     it('should return a URL object for a valid absolute URL string', () => {
       const result = tryParseUrl('https://example.com');
       expect(result).toBeInstanceOf(URL);
@@ -518,9 +523,26 @@ describe('helpers/url', () => {
       expect(result).toStrictEqual(input);
     });
 
-    it('should return a URL object for a relative URL', () => {
+    it('should return a URL object for a relative URL', async () => {
+      vi.stubEnv('NEXT_PUBLIC_WEBSERVER_HOST', 'localhost');
+      vi.stubEnv('NEXT_PUBLIC_WEBSERVER_PORT', '3000');
+      vi.resetModules();
+
+      const { tryParseUrl } = await import('.');
       const result = tryParseUrl('/about');
+
       expect(result.href).toBe('http://localhost:3000/about');
+    });
+
+    it('should resolve a relative URL against the base URL derived from the environment', async () => {
+      vi.stubEnv('NEXT_PUBLIC_WEBSERVER_HOST', 'localhost');
+      vi.stubEnv('NEXT_PUBLIC_WEBSERVER_PORT', '3010');
+      vi.resetModules();
+
+      const { tryParseUrl } = await import('.');
+      const result = tryParseUrl('/about');
+
+      expect(result.href).toBe('http://localhost:3010/about');
     });
 
     it('should return an empty object for invalid URL', () => {
