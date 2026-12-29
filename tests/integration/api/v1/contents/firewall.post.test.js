@@ -395,6 +395,69 @@ describe('POST /api/v1/contents [FIREWALL]', () => {
           contents: [content1.id, content2.id],
         });
       });
+
+      test('Same user spamming valid "root" contents from different IPs', async () => {
+        const contentsRequestBuilder = new RequestBuilder('/api/v1/contents');
+
+        const anotherUser = await contentsRequestBuilder.buildUser();
+        contentsRequestBuilder.buildHeaders({ 'x-forwarded-for': '200.0.0.1' });
+        const { response: anotherUserResponse, responseBody: anotherUserResponseBody } =
+          await createContentViaApi(contentsRequestBuilder);
+
+        const spammerUser = await contentsRequestBuilder.buildUser();
+        contentsRequestBuilder.buildHeaders({ 'x-forwarded-for': '200.0.0.2' });
+        const { response: response1, responseBody: response1Body } = await createContentViaApi(contentsRequestBuilder);
+
+        contentsRequestBuilder.buildHeaders({ 'x-forwarded-for': '200.0.0.3' });
+        const { response: response2, responseBody: response2Body } = await createContentViaApi(contentsRequestBuilder);
+
+        contentsRequestBuilder.buildHeaders({ 'x-forwarded-for': '200.0.0.4' });
+        const { response: response3, responseBody: response3Body } = await createContentViaApi(contentsRequestBuilder, {
+          title: 'Título 3',
+        });
+
+        expect.soft(anotherUserResponse.status).toBe(201);
+        expect.soft(response1.status).toBe(201);
+        expect.soft(response2.status).toBe(201);
+        expect.soft(response3.status).toBe(429);
+
+        expect(response3Body).toStrictEqual({
+          name: 'TooManyRequestsError',
+          message:
+            'Identificamos a criação de muitas publicações em um curto período, então publicações criadas recentemente podem ter sido removidas.',
+          action: 'Tente novamente mais tarde ou contate o suporte caso acredite que isso seja um erro.',
+          status_code: 429,
+          error_id: response3Body.error_id,
+          request_id: response3Body.request_id,
+        });
+
+        const anotherUserContent = await content.findOne({ where: { id: anotherUserResponseBody.id } });
+        const content1 = await content.findOne({ where: { id: response1Body.id } });
+        const content2 = await content.findOne({ where: { id: response2Body.id } });
+        const content3 = await content.findOne({ where: { slug: 'titulo-3' } });
+
+        expect(anotherUserContent.owner_id).toBe(anotherUser.id);
+        expect(anotherUserContent.status).toBe('published');
+        expect(content1.status).toBe('firewall');
+        expect(content2.status).toBe('firewall');
+        expect(content3).toBeUndefined();
+
+        const lastEvent = await orchestrator.getLastEvent();
+
+        expect(lastEvent).toStrictEqual({
+          id: lastEvent.id,
+          type: 'firewall:block_contents:text_root',
+          originator_user_id: spammerUser.id,
+          originator_ip: '200.0.0.4',
+          metadata: {
+            from_rule: 'create:content:text_root',
+            contents: [content1.id, content2.id],
+          },
+          created_at: lastEvent.created_at,
+        });
+
+        expect(await orchestrator.hasEmailsAfterDelay()).toBe(false);
+      });
     });
 
     describe('Child content', () => {
@@ -831,6 +894,78 @@ describe('POST /api/v1/contents [FIREWALL]', () => {
         expect(user2Email.text).toContain(`Identificador do evento: ${lastEvent.id}`);
         expect(user2Email.html).toContain('Identificador do evento');
         expect(user2Email.html).toContain(lastEvent.id);
+      });
+
+      test('Same user spamming valid "child" contents from different IPs', async () => {
+        const contentsRequestBuilder = new RequestBuilder('/api/v1/contents');
+
+        const anotherUser = await contentsRequestBuilder.buildUser();
+        const { responseBody: rootContentBody } = await createContentViaApi(contentsRequestBuilder);
+
+        contentsRequestBuilder.buildHeaders({ 'x-forwarded-for': '200.0.0.1' });
+        const { response: anotherUserResponse, responseBody: anotherUserResponseBody } = await createContentViaApi(
+          contentsRequestBuilder,
+          {
+            parent_id: rootContentBody.id,
+          },
+        );
+
+        const spammerUser = await contentsRequestBuilder.buildUser();
+        contentsRequestBuilder.buildHeaders({ 'x-forwarded-for': '200.0.0.2' });
+        const { response: response1, responseBody: response1Body } = await createContentViaApi(contentsRequestBuilder, {
+          parent_id: rootContentBody.id,
+        });
+
+        contentsRequestBuilder.buildHeaders({ 'x-forwarded-for': '200.0.0.3' });
+        const { response: response2, responseBody: response2Body } = await createContentViaApi(contentsRequestBuilder, {
+          parent_id: rootContentBody.id,
+        });
+
+        contentsRequestBuilder.buildHeaders({ 'x-forwarded-for': '200.0.0.4' });
+        const { response: response3, responseBody: response3Body } = await createContentViaApi(contentsRequestBuilder, {
+          parent_id: rootContentBody.id,
+          title: 'Título 3',
+        });
+
+        expect.soft(anotherUserResponse.status).toBe(201);
+        expect.soft(response1.status).toBe(201);
+        expect.soft(response2.status).toBe(201);
+        expect.soft(response3.status).toBe(429);
+
+        expect(response3Body).toStrictEqual({
+          name: 'TooManyRequestsError',
+          message:
+            'Identificamos a criação de muitos comentários em um curto período, então comentários criados recentemente podem ter sido removidos.',
+          action: 'Tente novamente mais tarde ou contate o suporte caso acredite que isso seja um erro.',
+          status_code: 429,
+          error_id: response3Body.error_id,
+          request_id: response3Body.request_id,
+        });
+
+        const anotherUserContent = await content.findOne({ where: { id: anotherUserResponseBody.id } });
+        const content1 = await content.findOne({ where: { id: response1Body.id } });
+        const content2 = await content.findOne({ where: { id: response2Body.id } });
+        const content3 = await content.findOne({ where: { slug: 'titulo-3' } });
+
+        expect(anotherUserContent.owner_id).toBe(anotherUser.id);
+        expect(anotherUserContent.status).toBe('published');
+        expect(content1.status).toBe('firewall');
+        expect(content2.status).toBe('firewall');
+        expect(content3).toBeUndefined();
+
+        const lastEvent = await orchestrator.getLastEvent();
+
+        expect(lastEvent).toStrictEqual({
+          id: lastEvent.id,
+          type: 'firewall:block_contents:text_child',
+          originator_user_id: spammerUser.id,
+          originator_ip: '200.0.0.4',
+          metadata: {
+            from_rule: 'create:content:text_child',
+            contents: [content1.id, content2.id],
+          },
+          created_at: lastEvent.created_at,
+        });
       });
     });
   });
