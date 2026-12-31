@@ -198,7 +198,7 @@ function DescriptionForm({
         return;
       }
 
-      if (response.status >= 403) {
+      if (response.status >= 401) {
         setGlobalMessageObject({
           type: 'danger',
           position: 'description',
