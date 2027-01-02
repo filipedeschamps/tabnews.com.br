@@ -1,5 +1,5 @@
 import { HeartIcon } from '@primer/octicons-react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { ButtonWithLoader } from '.';
 
@@ -31,10 +31,55 @@ describe('ui', () => {
       expect(button.querySelector('[data-loading]')).toHaveTextContent('Salvar');
     });
 
-    it('disables the button while loading', () => {
-      render(<ButtonWithLoader isLoading>Salvar</ButtonWithLoader>);
+    // O jsdom mantém o foco em um botão com `disabled`, diferente dos navegadores. Por isso o teste confere o
+    // atributo, e não o foco.
+    it('uses "aria-disabled" instead of "disabled" while loading, so the button does not lose focus', () => {
+      const { rerender } = render(<ButtonWithLoader>Salvar</ButtonWithLoader>);
 
-      expect(screen.getByRole('button')).toBeDisabled();
+      const button = screen.getByRole('button');
+      expect(button).not.toHaveAttribute('aria-disabled');
+
+      rerender(<ButtonWithLoader isLoading>Salvar</ButtonWithLoader>);
+
+      expect(button).toBeEnabled();
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('ignores clicks only while loading', () => {
+      const onClick = vi.fn();
+      const { rerender } = render(
+        <ButtonWithLoader onClick={onClick} isLoading>
+          Salvar
+        </ButtonWithLoader>,
+      );
+
+      fireEvent.click(screen.getByRole('button'));
+      expect(onClick).not.toHaveBeenCalled();
+
+      rerender(<ButtonWithLoader onClick={onClick}>Salvar</ButtonWithLoader>);
+
+      fireEvent.click(screen.getByRole('button'));
+      expect(onClick).toHaveBeenCalledOnce();
+    });
+
+    it('submits the form only while not loading', () => {
+      const onSubmit = vi.fn((event) => event.preventDefault());
+      const renderForm = (isLoading) => (
+        <form onSubmit={onSubmit}>
+          <ButtonWithLoader type="submit" isLoading={isLoading}>
+            Salvar
+          </ButtonWithLoader>
+        </form>
+      );
+      const { rerender } = render(renderForm(true));
+
+      fireEvent.click(screen.getByRole('button'));
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      rerender(renderForm(false));
+
+      fireEvent.click(screen.getByRole('button'));
+      expect(onSubmit).toHaveBeenCalledOnce();
     });
 
     it('announces the Spinner only while loading', () => {
@@ -77,7 +122,7 @@ describe('ui', () => {
 
       expect(button.querySelector('svg.octicon-heart')).toBeNull();
       expect(button.querySelectorAll('svg')).toHaveLength(1);
-      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('aria-disabled', 'true');
     });
 
     it('renders a counter when "count" is passed', () => {
